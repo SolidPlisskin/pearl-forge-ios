@@ -27,6 +27,9 @@ final class RecordingLibrary {
     /// Pearls whose English version is being written right now.
     private(set) var translating: Set<UUID> = []
     private(set) var translationErrors: [UUID: String] = [:]
+    /// Pearls whose video is getting English subtitles right now.
+    private(set) var subtitling: Set<UUID> = []
+    private(set) var subtitleErrors: [UUID: String] = [:]
     /// Recordings being sorted into topics right now.
     private(set) var sorting: Set<String> = []
     private(set) var sortErrors: [String: String] = [:]
@@ -40,6 +43,10 @@ final class RecordingLibrary {
 
     /// The folder you picked, kept open for the life of the app.
     @ObservationIgnored private var pickedFolder: URL?
+    /// Told about every change made here, so Google Drive sync can follow.
+    @ObservationIgnored var onLocalChange: (() -> Void)?
+    /// Syncs with Google Drive, when it's linked.
+    @ObservationIgnored var syncNow: (() async -> Void)?
 
     private static let bookmarkKey = "recordingsFolderBookmark"
     private static let subfolderKey = "recordingsFolderUsesSubfolder"
@@ -94,6 +101,33 @@ final class RecordingLibrary {
         entries = scanned.sorted { $0.meta.created > $1.meta.created }
         saveIndex()
         isRefreshing = false
+    }
+
+    /// Pulling down in History: syncs with Google Drive (if linked), then
+    /// re-reads the folder.
+    func syncAndRefresh() async {
+        await syncNow?()
+        await refresh()
+    }
+
+    /// Re-reads one recording after Google Drive sync changed its files (or
+    /// deleted it), redrawing its video stills.
+    func reload(_ entryID: String) async {
+        let folder = root.appending(path: entryID, directoryHint: .isDirectory)
+        let previous = entry(entryID)
+        let fresh = await Task.detached { Self.scan(folder.deletingLastPathComponent(), cached: [:], only: entryID) }.value
+        for pearl in previous?.meta.pearls ?? [] where pearl.videoFile != nil { forgetStill(of: pearl.id) }
+        if let fresh {
+            if let index = entries.firstIndex(where: { $0.id == entryID }) {
+                entries[index] = fresh
+            } else {
+                entries.append(fresh)
+            }
+            entries.sort { $0.meta.created > $1.meta.created }
+        } else {
+            entries.removeAll { $0.id == entryID }
+        }
+        saveIndex()
     }
 
     /// A recording's audio file, downloading it from iCloud first if needed.
@@ -245,6 +279,7 @@ final class RecordingLibrary {
         try await offMain { try CoordinatedFiles.removeItem(at: folder) }
         entries.removeAll { $0.id == entryID }
         saveIndex()
+        onLocalChange?()
     }
 
     // MARK: Forging more pearls
@@ -330,9 +365,12 @@ final class RecordingLibrary {
             $0.videoFile = file
             $0.videoGenerationID = nil
             $0.videoModel = nil
+            $0.videoAvatarID = nil
+            $0.videoAvatar = nil
             $0.videoCredits = nil
             $0.videoCost = nil
             $0.videoSeconds = nil
+            $0.subtitles = nil
         }
         forgetStill(of: pearlID)
     }
@@ -344,9 +382,12 @@ final class RecordingLibrary {
         try await updatePearl(pearlID, in: entryID) {
             $0.videoFile = nil
             $0.videoModel = nil
+            $0.videoAvatarID = nil
+            $0.videoAvatar = nil
             $0.videoCredits = nil
             $0.videoCost = nil
             $0.videoSeconds = nil
+            $0.subtitles = nil
         }
         forgetStill(of: pearlID)
     }
@@ -367,7 +408,8 @@ final class RecordingLibrary {
     /// Has ElevenLabs or a fal.ai model make a video of your avatar speaking
     /// the pearl's audio, and saves it with the pearl. Progress and errors are
     /// in `videoWork` and `videoErrors`.
-    func makeVideo(of pearlID: UUID, in entryID: String, picture: Data, with model: VideoModel) async {
+    func makeVideo(of pearlID: UUID, in entryID: String, avatar: Avatar, picture: Data,
+                   with model: VideoModel) async {
         guard videoWork[pearlID] == nil, let audioFile = entry(entryID)?.pearl(pearlID)?.audioFile else { return }
         await runVideoWork(pearlID, in: entryID) {
             let maker = model.isFal ? "fal.ai" : "ElevenLabs"
@@ -381,6 +423,8 @@ final class RecordingLibrary {
                 try await self.updatePearl(pearlID, in: entryID) {
                     $0.videoGenerationID = id
                     $0.videoModel = endpoint
+                    $0.videoAvatarID = avatar.id
+                    $0.videoAvatar = avatar.name
                     $0.videoSeconds = seconds
                     $0.videoCost = seconds.flatMap { model.cost(seconds: $0) }
                     $0.videoCredits = nil
@@ -395,6 +439,8 @@ final class RecordingLibrary {
                 try await self.updatePearl(pearlID, in: entryID) {
                     $0.videoGenerationID = id
                     $0.videoModel = nil
+                    $0.videoAvatarID = avatar.id
+                    $0.videoAvatar = avatar.name
                     $0.videoSeconds = seconds
                     $0.videoCost = nil
                     $0.videoCredits = nil
@@ -473,6 +519,7 @@ final class RecordingLibrary {
         try await updatePearl(pearlID, in: entryID) {
             $0.videoFile = file
             $0.videoGenerationID = nil
+            $0.subtitles = nil
         }
         forgetStill(of: pearlID)
     }
@@ -542,6 +589,43 @@ final class RecordingLibrary {
         for item in pearlsMissingEnglish {
             await addEnglish(to: item.pearlID, in: item.entryID, with: choice)
         }
+    }
+
+    // MARK: Subtitles
+
+    /// Listens to a pearl's video, times what's said, and has the AI write
+    /// each line in English, saved with the pearl as subtitles. Failures are
+    /// kept in `subtitleErrors`.
+    func addSubtitles(to pearlID: UUID, in entryID: String, with choice: PolisherChoice) async {
+        guard !subtitling.contains(pearlID), entry(entryID)?.pearl(pearlID)?.videoFile != nil else { return }
+        subtitling.insert(pearlID)
+        subtitleErrors[pearlID] = nil
+        let revision = videoRevisions[pearlID]
+        let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Write subtitles")
+        defer {
+            subtitling.remove(pearlID)
+            UIApplication.shared.endBackgroundTask(backgroundTask)
+        }
+        do {
+            let video = try await videoCopy(of: pearlID, in: entryID)
+            let subtitles = try await Subtitles.english(forVideoAt: video, with: choice)
+            // Only if the video wasn't replaced in the meantime.
+            guard videoRevisions[pearlID] == revision else { return }
+            try await updatePearl(pearlID, in: entryID) { $0.subtitles = subtitles }
+        } catch {
+            subtitleErrors[pearlID] = error.localizedDescription
+        }
+    }
+
+    /// A copy of a pearl's video with its English subtitles drawn on, for
+    /// sharing.
+    func subtitledVideoCopy(of pearlID: UUID, in entryID: String) async throws -> URL {
+        guard let subtitles = entry(entryID)?.pearl(pearlID)?.subtitles else { throw Self.missingRecording }
+        let video = try await videoCopy(of: pearlID, in: entryID)
+        let output = video.deletingLastPathComponent()
+            .appending(path: video.deletingPathExtension().lastPathComponent + " (English subtitles).mp4")
+        try await Subtitles.burn(subtitles, into: video, to: output)
+        return output
     }
 
     private func updatePearl(_ pearlID: UUID, in entryID: String, _ change: (inout Pearl) -> Void) async throws {
@@ -764,6 +848,7 @@ final class RecordingLibrary {
             entries.insert(entry, at: 0)
         }
         saveIndex()
+        onLocalChange?()
     }
 
     /// File work blocks while iCloud syncs, so it runs off the main thread.
@@ -775,29 +860,35 @@ final class RecordingLibrary {
     /// changed or when iCloud hasn't downloaded a recording's details yet.
     nonisolated private static func scan(_ root: URL, cached: [String: RecordingEntry]) -> [RecordingEntry] {
         CoordinatedFiles.contents(of: root).filter(CoordinatedFiles.isDirectory).compactMap { folder in
-            let name = folder.lastPathComponent
-            let previous = cached[name]
-            let metaURL = folder.appending(path: RecordingFiles.metaName)
-            if let previous, !CoordinatedFiles.isDownloaded(metaURL) {
-                try? FileManager.default.startDownloadingUbiquitousItem(at: metaURL)
-                return previous
-            }
-            guard let data = try? CoordinatedFiles.read(metaURL),
-                  let meta = try? RecordingFiles.decodeMeta(data)
-            else { return previous }
-            if let previous, previous.meta == meta { return previous }
-
-            func text(_ file: String) -> String? {
-                (try? CoordinatedFiles.read(folder.appending(path: file))).map { String(decoding: $0, as: UTF8.self) }
-            }
-            var texts: [UUID: String] = [:]
-            for pearl in meta.pearls {
-                texts[pearl.id] = text(pearl.textFile) ?? previous?.pearlTexts[pearl.id] ?? ""
-            }
-            return RecordingEntry(folderName: name, meta: meta,
-                                  transcript: text(RecordingFiles.originalTranscriptName) ?? previous?.transcript ?? "",
-                                  pearlTexts: texts)
+            scan(root, cached: cached, only: folder.lastPathComponent)
         }
+    }
+
+    /// Reads one recording's folder; nil when it's gone or has no details yet.
+    nonisolated private static func scan(_ root: URL, cached: [String: RecordingEntry], only name: String) -> RecordingEntry? {
+        let folder = root.appending(path: name, directoryHint: .isDirectory)
+        guard CoordinatedFiles.isDirectory(folder) else { return nil }
+        let previous = cached[name]
+        let metaURL = folder.appending(path: RecordingFiles.metaName)
+        if let previous, !CoordinatedFiles.isDownloaded(metaURL) {
+            try? FileManager.default.startDownloadingUbiquitousItem(at: metaURL)
+            return previous
+        }
+        guard let data = try? CoordinatedFiles.read(metaURL),
+              let meta = try? RecordingFiles.decodeMeta(data)
+        else { return previous }
+        if let previous, previous.meta == meta { return previous }
+
+        func text(_ file: String) -> String? {
+            (try? CoordinatedFiles.read(folder.appending(path: file))).map { String(decoding: $0, as: UTF8.self) }
+        }
+        var texts: [UUID: String] = [:]
+        for pearl in meta.pearls {
+            texts[pearl.id] = text(pearl.textFile) ?? previous?.pearlTexts[pearl.id] ?? ""
+        }
+        return RecordingEntry(folderName: name, meta: meta,
+                              transcript: text(RecordingFiles.originalTranscriptName) ?? previous?.transcript ?? "",
+                              pearlTexts: texts)
     }
 
     /// "iCloud Drive › Pearl Forge" or "On My iPhone › Pearl Forge".

@@ -25,6 +25,10 @@ struct Pearl: Codable, Identifiable, Equatable {
     var videoGenerationID: String? = nil
     /// The fal.ai model making or that made the video; nil for ElevenLabs.
     var videoModel: String? = nil
+    /// The avatar Pearl Forge made the video with, by id and by name (so it
+    /// can still be named after the avatar is renamed or removed).
+    var videoAvatarID: UUID? = nil
+    var videoAvatar: String? = nil
     /// What making the video used, when Pearl Forge made it: ElevenLabs
     /// credits or fal.ai's price in dollars, and how many seconds of speech
     /// they covered.
@@ -34,9 +38,12 @@ struct Pearl: Codable, Identifiable, Equatable {
     /// The pearl in English, for a pearl written in another language, so you
     /// can tell what it (and its video) says. Cleared when the text changes.
     var english: String? = nil
+    /// English subtitles for the pearl's video, timed to its speech, for a
+    /// video in another language. Cleared when the video changes.
+    var subtitles: [Subtitle]? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, number, created, mode, notes, polisher, english
+        case id, number, created, mode, notes, polisher, english, subtitles
         case refinedBy = "refined_by"
         case voiceID = "voice_id"
         case textFile = "text_file"
@@ -44,6 +51,8 @@ struct Pearl: Codable, Identifiable, Equatable {
         case videoFile = "video_file"
         case videoGenerationID = "video_generation_id"
         case videoModel = "video_model"
+        case videoAvatarID = "video_avatar_id"
+        case videoAvatar = "video_avatar"
         case videoCredits = "video_credits"
         case videoCost = "video_cost"
         case videoSeconds = "video_seconds"
@@ -53,6 +62,13 @@ struct Pearl: Codable, Identifiable, Equatable {
     static func baseName(number: Int, mode: RefinementMode) -> String {
         "pearl-\(String(format: "%02d", number))-\(mode.rawValue)"
     }
+}
+
+/// One subtitle: what's said from `start` to `end`, in seconds into the video.
+struct Subtitle: Codable, Equatable {
+    var start: Double
+    var end: Double
+    var text: String
 }
 
 /// A piece of reading found for a recording: a research paper, essay,

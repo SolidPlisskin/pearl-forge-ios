@@ -2,16 +2,18 @@ import PhotosUI
 import SwiftUI
 
 /// The ElevenLabs and fal.ai keys (kept in the Keychain), the voice to speak
-/// in, the picture of your avatar and what makes video pearls, and where
-/// recordings are saved.
+/// in, your video avatars and what makes video pearls, where
+/// recordings are saved, and syncing them with your tablet through Google Drive.
 struct SettingsView: View {
     @Bindable var model: SettingsModel
     let library: RecordingLibrary
+    let driveSync: DriveSync
 
     @State private var choosingFolder = false
     @State private var storageMessage: String?
     @State private var pickedAvatar: PhotosPickerItem?
     @State private var avatarError: String?
+    @State private var confirmingUnlink = false
 
     var body: some View {
         NavigationStack {
@@ -20,6 +22,7 @@ struct SettingsView: View {
                 voiceSection
                 avatarSection
                 storageSection
+                syncSection
             }
             .navigationTitle("Settings")
             .task { await model.checkSavedKeys() }
@@ -28,7 +31,7 @@ struct SettingsView: View {
                 Task {
                     do {
                         guard let data = try await item.loadTransferable(type: Data.self) else { return }
-                        try model.setAvatarPicture(data)
+                        try model.addAvatar(data)
                         avatarError = nil
                     } catch {
                         avatarError = error.localizedDescription
@@ -60,25 +63,21 @@ struct SettingsView: View {
 
     private var avatarSection: some View {
         Section {
-            if let data = model.avatarPicture, let image = UIImage(data: data) {
-                HStack(spacing: 14) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 72, height: 72)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                    Text("Your avatar")
+            ForEach(model.avatars) { avatar in
+                NavigationLink {
+                    AvatarEditor(avatarID: avatar.id, model: model)
+                } label: {
+                    AvatarRow(avatar: avatar, picture: model.avatarPictures[avatar.id],
+                              isDefault: model.avatars.count > 1 && model.defaultAvatar?.id == avatar.id)
                 }
-                PhotosPicker("Choose a different picture…", selection: $pickedAvatar, matching: .images)
-                Button("Remove picture", role: .destructive) {
-                    model.removeAvatarPicture()
-                }
-            } else {
-                PhotosPicker("Choose a picture of your avatar…", selection: $pickedAvatar, matching: .images)
+            }
+            PhotosPicker(selection: $pickedAvatar, matching: .images) {
+                Label(model.avatars.isEmpty ? "Choose a picture of your avatar…" : "Add another avatar…",
+                      systemImage: "plus")
             }
             videoModelPicker
         } header: {
-            Text("Video avatar")
+            Text("Video avatars")
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 if let avatarError {
@@ -98,7 +97,7 @@ struct SettingsView: View {
     }
 
     private var videoFooter: String {
-        let picture = "For Make video on a pearl: this picture is animated to speak the pearl in your voice. Use a clear, front-facing still of your ElevenLabs avatar: open it in ElevenLabs Avatars, then save its picture to Photos (or take a screenshot and crop it)."
+        let picture = "For Make video on a pearl: the avatar you pick is animated to speak the pearl in your voice. Add as many as you like, such as one for work and one for home, and tap one to rename it. Use a clear, front-facing still of each: open your avatar in ElevenLabs Avatars, then save its picture to Photos (or take a screenshot and crop it)."
         let video = model.videoModel
         guard video.isFal else {
             return picture + " Making videos with ElevenLabs needs its Pro plan or higher; on any paid plan you can make them in ElevenLabs and use Add video instead."
@@ -139,6 +138,54 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+
+    private var syncSection: some View {
+        Section {
+            if !driveSync.isAvailable {
+                Text("Google Drive isn't set up in this version of Pearl Forge yet.")
+                    .foregroundStyle(.secondary)
+            } else if driveSync.isLinked {
+                LabeledContent("Google Drive", value: driveSync.accountName ?? "Linked")
+                HStack(spacing: 12) {
+                    if driveSync.isSyncing { ProgressView() }
+                    Text(syncStatus).foregroundStyle(.secondary)
+                }
+                Button("Sync now") { Task { await driveSync.sync() } }
+                    .disabled(driveSync.isSyncing)
+                Button("Unlink Google Drive", role: .destructive) { confirmingUnlink = true }
+                    .confirmationDialog("Stop syncing with Google Drive?", isPresented: $confirmingUnlink,
+                                        titleVisibility: .visible) {
+                        Button("Unlink", role: .destructive) { Task { await driveSync.unlink() } }
+                    } message: {
+                        Text("Your recordings stay on this iPhone and in Google Drive. Changes just stop going between them.")
+                    }
+            } else if driveSync.isLinking {
+                HStack(spacing: 12) {
+                    ProgressView()
+                    Text("Linking Google Drive…")
+                }
+            } else {
+                Button("Link Google Drive…") { Task { await driveSync.link() } }
+            }
+        } header: {
+            Text("Sync with your tablet")
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                if let problem = driveSync.problem {
+                    Text(problem).foregroundStyle(.red)
+                }
+                Text("Pearl Forge keeps a copy of your recordings in a “Pearl Forge” folder in your Google Drive, and Pearl Forge on your tablet does the same, so both have one library. It can only see the files it put there. It syncs when you open Pearl Forge, after each change, and when you pull down in History. Your keys never leave this iPhone.")
+            }
+        }
+    }
+
+    private var syncStatus: String {
+        if let progress = driveSync.progress { return progress }
+        if driveSync.isSyncing { return "Syncing…" }
+        guard let lastSynced = driveSync.lastSynced else { return "Not synced yet" }
+        if Date().timeIntervalSince(lastSynced) < 60 { return "Synced just now" }
+        return "Synced " + lastSynced.formatted(.relative(presentation: .named))
     }
 
     private var keysSection: some View {
@@ -293,5 +340,6 @@ private struct VideoModelList: View {
 }
 
 #Preview {
-    SettingsView(model: SettingsModel(), library: RecordingLibrary())
+    let library = RecordingLibrary()
+    return SettingsView(model: SettingsModel(), library: library, driveSync: DriveSync(library: library))
 }
