@@ -17,12 +17,18 @@ struct PearlView: View {
     @State private var confirmingDelete = false
     @State private var actionError: String?
     @State private var videoQuote: String?
-    /// The model the quote was worked out for.
+    /// The model and avatar the quote was worked out for.
     @State private var quotedModel: VideoModel?
+    @State private var quotedAvatar: Avatar?
+    /// The avatar picked for this pearl's next video, when it isn't the
+    /// default (or the one its last video was made with).
+    @State private var chosenAvatarID: UUID?
     @State private var pickedVideo: PhotosPickerItem?
     @State private var importingVideo = false
     @State private var playingVideo: PlayingVideo?
     @State private var videoActionError: String?
+    @State private var choosingVideoShare = false
+    @State private var preparingVideo: String?
     @FocusState private var editing: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -172,11 +178,21 @@ struct PearlView: View {
                             isPresented: Binding(get: { videoQuote != nil }, set: { if !$0 { videoQuote = nil } }),
                             titleVisibility: .visible) {
             Button("Make video") {
-                guard let picture = settings.avatarPicture, let model = quotedModel else { return }
-                Task { await library.makeVideo(of: pearlID, in: entryID, picture: picture, with: model) }
+                guard let avatar = quotedAvatar, let picture = settings.avatarPictures[avatar.id],
+                      let model = quotedModel else { return }
+                Task { await library.makeVideo(of: pearlID, in: entryID, avatar: avatar, picture: picture, with: model) }
             }
         } message: {
             Text(videoQuote ?? "")
+        }
+        .confirmationDialog("Share pearl \(pearl.number)'s video", isPresented: $choosingVideoShare,
+                            titleVisibility: .visible) {
+            Button("With English subtitles") {
+                Task { await shareVideo(withSubtitles: true) }
+            }
+            Button("Without subtitles") {
+                Task { await shareVideo(withSubtitles: false) }
+            }
         }
         .fullScreenCover(item: $playingVideo) { video in
             VideoPlayerScreen(video: video)
@@ -270,7 +286,11 @@ struct PearlView: View {
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }
-                                if entry.otherLanguage(of: pearl) != nil {
+                                if pearl.subtitles != nil {
+                                    Text("With English subtitles")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                } else if entry.otherLanguage(of: pearl) != nil {
                                     Text(pearl.english == nil ? "Shows the \(entry.otherLanguage(of: pearl) ?? "") text as you watch"
                                                               : "Shows what you're saying in English as you watch")
                                         .font(.caption)
@@ -281,10 +301,24 @@ struct PearlView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    Button {
-                        Task { await shareVideo() }
-                    } label: {
-                        Label("Share video", systemImage: "square.and.arrow.up")
+                    if let preparingVideo {
+                        HStack(spacing: 12) {
+                            ProgressView()
+                            Text(preparingVideo)
+                        }
+                    } else {
+                        Button {
+                            if pearl.subtitles != nil {
+                                choosingVideoShare = true
+                            } else {
+                                Task { await shareVideo(withSubtitles: false) }
+                            }
+                        } label: {
+                            Label("Share video", systemImage: "square.and.arrow.up")
+                        }
+                    }
+                    if entry.otherLanguage(of: pearl) != nil || pearl.subtitles != nil {
+                        subtitlesButton(pearl)
                     }
                 }
                 if pearl.videoGenerationID != nil {
@@ -295,13 +329,16 @@ struct PearlView: View {
                               systemImage: "arrow.down.circle")
                     }
                 } else if pearl.audioFile != nil {
+                    if settings.avatars.count > 1 {
+                        avatarPicker(pearl)
+                    }
                     Button {
                         Task { await quoteVideo(pearl) }
                     } label: {
                         Label(pearl.videoFile == nil ? "Make video" : "Make a new video",
                               systemImage: "person.crop.rectangle")
                     }
-                    .disabled(isBusy || settings.avatarPicture == nil || !planAllows)
+                    .disabled(isBusy || avatarForVideo(pearl) == nil || !planAllows)
                 }
                 PhotosPicker(selection: $pickedVideo, matching: .videos) {
                     Label(pearl.videoFile == nil ? "Add video from Photos" : "Replace with a video from Photos",
@@ -329,19 +366,33 @@ struct PearlView: View {
             Text("As a video")
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                if let error = library.videoErrors[pearlID] ?? videoActionError {
+                if let error = library.videoErrors[pearlID] ?? library.subtitleErrors[pearlID] ?? videoActionError {
                     Text(error).foregroundStyle(.red)
                 }
+                if working == nil && pearl.videoFile != nil {
+                    if pearl.subtitles != nil {
+                        Text("English subtitles show along the bottom as you watch. Share video can draw them onto the video, so they show wherever you send it.")
+                    } else if entry.otherLanguage(of: pearl) != nil {
+                        if let choice = polishers.activeChoice {
+                            Text("Add English subtitles listens to the video and has \(polishers.label(for: choice)) write what you're saying in English, timed to your speech. A one-minute video costs a cent or two.")
+                        } else {
+                            Text("To add English subtitles, choose an AI in the AI tab.")
+                        }
+                    }
+                }
                 if working == nil && pearl.videoFile == nil {
-                    if settings.avatarPicture == nil {
-                        Text("To make videos here, choose a picture of your avatar in Settings › Video avatar. Or make the video in ElevenLabs Avatars (Share audio sends it this pearl's speech), save it, and add it here.")
+                    if settings.avatars.isEmpty {
+                        Text("To make videos here, choose a picture of your avatar in Settings › Video avatars. Or make the video in ElevenLabs Avatars (Share audio sends it this pearl's speech), save it, and add it here.")
                     } else if !planAllows && model.isFal {
                         Text("To make videos with \(model.name), add your fal.ai key in Settings › API keys.")
                     } else if !planAllows {
-                        Text(AvatarVideo.needsProMessage + " Or choose a fal.ai model in Settings › Video avatar. Share audio sends ElevenLabs this pearl's speech.")
+                        Text(AvatarVideo.needsProMessage + " Or choose a fal.ai model in Settings › Video avatars. Share audio sends ElevenLabs this pearl's speech.")
                     } else {
-                        Text("Make video sends your avatar picture and this pearl's audio to \(model.isFal ? "fal.ai (\(model.name))" : "ElevenLabs"), which makes a video of your avatar speaking it. You'll see what it should cost first. To use a different model, go to Settings › Video avatar.")
+                        Text("Make video sends \(settings.avatars.count > 1 ? "the picture of the avatar you pick" : "your avatar picture") and this pearl's audio to \(model.isFal ? "fal.ai (\(model.name))" : "ElevenLabs"), which makes a video of your avatar speaking it. You'll see what it should cost first. To add avatars or use a different model, go to Settings › Video avatars.")
                     }
+                }
+                if let avatar = pearl.videoAvatar, pearl.videoFile != nil || pearl.videoGenerationID != nil {
+                    Text("Made with your avatar \u{201C}\(avatar)\u{201D}.")
                 }
                 if pearl.videoGenerationID == nil {
                     if let credits = pearl.videoCredits {
@@ -354,9 +405,53 @@ struct PearlView: View {
         }
     }
 
+    @ViewBuilder
+    private func subtitlesButton(_ pearl: Pearl) -> some View {
+        if library.subtitling.contains(pearlID) {
+            HStack(spacing: 12) {
+                ProgressView()
+                Text("Writing English subtitles…")
+            }
+        } else {
+            Button {
+                guard let choice = polishers.activeChoice else { return }
+                Task { await library.addSubtitles(to: pearlID, in: entryID, with: choice) }
+            } label: {
+                Label(pearl.subtitles == nil ? "Add English subtitles" : "Redo the English subtitles",
+                      systemImage: pearl.subtitles == nil ? "captions.bubble" : "arrow.clockwise")
+            }
+            .disabled(polishers.activeChoice == nil)
+        }
+    }
+
+    /// The avatar the next video of this pearl is made with: the one picked
+    /// here, else the one its last video used, else the default.
+    private func avatarForVideo(_ pearl: Pearl) -> Avatar? {
+        settings.avatar(chosenAvatarID) ?? settings.avatar(pearl.videoAvatarID) ?? settings.defaultAvatar
+    }
+
+    private func avatarPicker(_ pearl: Pearl) -> some View {
+        Picker("Avatar", selection: Binding(get: { avatarForVideo(pearl)?.id }, set: { chosenAvatarID = $0 })) {
+            ForEach(settings.avatars) { avatar in
+                Label {
+                    Text(avatar.name)
+                } icon: {
+                    AvatarThumbnail(picture: settings.avatarPictures[avatar.id], size: 28)
+                }
+                .tag(Optional(avatar.id))
+            }
+        }
+        .pickerStyle(.navigationLink)
+    }
+
     /// Works out what a video of this pearl should cost, then asks.
     private func quoteVideo(_ pearl: Pearl) async {
         videoActionError = nil
+        guard let avatar = avatarForVideo(pearl) else {
+            videoActionError = "Choose a picture of your avatar in Settings › Video avatars first."
+            return
+        }
+        quotedAvatar = avatar
         guard let audioFile = pearl.audioFile,
               let audio = try? await library.audioData(audioFile, in: entryID),
               let seconds = AvatarVideo.seconds(of: audio)
@@ -385,6 +480,9 @@ struct PearlView: View {
         if let credits = settings.credits {
             lines.append("You have \(credits.remaining.formatted()) credits left this month.")
         }
+        if settings.avatars.count > 1, let avatar = quotedAvatar {
+            lines.insert("Your avatar \u{201C}\(avatar.name)\u{201D} will speak it.", at: 0)
+        }
         lines.append("It takes a few minutes. Keep Pearl Forge open; if you leave, come back to this pearl to collect the video.")
         quotedModel = model
         videoQuote = lines.joined(separator: "\n\n")
@@ -393,7 +491,7 @@ struct PearlView: View {
     private func quoteFalVideo(_ model: VideoModel, seconds: Double, length: String) {
         if let longest = model.maxSeconds, seconds > longest {
             let limit = Duration.seconds(longest).formatted(.time(pattern: .minuteSecond))
-            videoActionError = "\(model.name) takes pearls up to \(limit), and this one runs \(length). Choose another model in Settings › Video avatar."
+            videoActionError = "\(model.name) takes pearls up to \(limit), and this one runs \(length). Choose another model in Settings › Video avatars."
             return
         }
         var lines: [String] = []
@@ -402,6 +500,9 @@ struct PearlView: View {
         }
         if let balance = settings.falBalance {
             lines.append("Your fal.ai balance is \(balance.dollars).")
+        }
+        if settings.avatars.count > 1, let avatar = quotedAvatar {
+            lines.insert("Your avatar \u{201C}\(avatar.name)\u{201D} will speak it.", at: 0)
         }
         lines.append("It takes a few minutes. Keep Pearl Forge open; if you leave, come back to this pearl to collect the video.")
         quotedModel = model
@@ -418,10 +519,14 @@ struct PearlView: View {
         }
     }
 
-    private func shareVideo() async {
+    private func shareVideo(withSubtitles: Bool) async {
         videoActionError = nil
+        preparingVideo = withSubtitles ? "Adding the subtitles to the video…" : "Preparing the video…"
+        defer { preparingVideo = nil }
         do {
-            presentShareSheet(for: try await library.videoCopy(of: pearlID, in: entryID))
+            let video = withSubtitles ? try await library.subtitledVideoCopy(of: pearlID, in: entryID)
+                                      : try await library.videoCopy(of: pearlID, in: entryID)
+            presentShareSheet(for: video)
         } catch {
             videoActionError = "Couldn't prepare the video: \(error.localizedDescription)"
         }

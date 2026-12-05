@@ -11,6 +11,8 @@ enum Credential: String, CaseIterable {
     case geminiKey = "gemini-api-key"
     case openRouterKey = "openrouter-api-key"
     case falKey = "fal-api-key"
+    /// Keeps Pearl Forge linked to your Google Drive for syncing.
+    case googleDriveRefreshToken = "google-drive-refresh-token"
 }
 
 /// Reads and writes credentials in this iPhone's Keychain. Items stay on this

@@ -2,9 +2,10 @@ import AVFoundation
 import Foundation
 import UIKit
 
-/// Video pearls: a picture of your ElevenLabs avatar, lip-synced to a pearl's
-/// audio by one of the models in VideoModel. ElevenLabs' own Avatars page
-/// has no API yet, so the app works from a picture of the avatar instead.
+/// Video pearls: a picture of one of your avatars (see AvatarStore),
+/// lip-synced to a pearl's audio by one of the models in VideoModel.
+/// ElevenLabs' own Avatars page has no API yet, so the app works from a
+/// picture of the avatar instead.
 enum AvatarVideo {
     static let model = "creatify-aurora"
     static let resolution = "720p"
@@ -23,41 +24,6 @@ enum AvatarVideo {
     static func planAllowsApp(tier: String?) -> Bool? {
         guard let tier = tier?.lowercased(), !tier.isEmpty else { return nil }
         return !["free", "starter", "creator"].contains(where: tier.hasPrefix)
-    }
-
-    // MARK: The avatar picture
-
-    private static var pictureURL: URL {
-        URL.applicationSupportDirectory.appending(path: "AvatarPicture.jpg")
-    }
-
-    static var picture: Data? {
-        try? Data(contentsOf: pictureURL)
-    }
-
-    /// Saves a picture of your avatar as a JPEG no bigger than 1280 pixels on
-    /// its longer side, plenty for a 720p video.
-    static func savePicture(_ data: Data) throws {
-        guard let image = UIImage(data: data) else {
-            throw PipelineError(message: "That picture couldn't be opened. Try saving it again as a photo.")
-        }
-        let longest = max(image.size.width, image.size.height)
-        let scale = min(1, 1280 / max(longest, 1))
-        let size = CGSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let resized = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            image.draw(in: CGRect(origin: .zero, size: size))
-        }
-        guard let jpeg = resized.jpegData(compressionQuality: 0.9) else {
-            throw PipelineError(message: "That picture couldn't be saved.")
-        }
-        try FileManager.default.createDirectory(at: URL.applicationSupportDirectory, withIntermediateDirectories: true)
-        try jpeg.write(to: pictureURL, options: .atomic)
-    }
-
-    static func removePicture() {
-        try? FileManager.default.removeItem(at: pictureURL)
     }
 
     // MARK: Cost

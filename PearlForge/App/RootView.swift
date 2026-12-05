@@ -11,9 +11,17 @@ enum AppTab: Hashable {
 struct RootView: View {
     @State private var settings = SettingsModel()
     @State private var polishers = PolishersModel()
-    @State private var library = RecordingLibrary()
+    @State private var library: RecordingLibrary
+    @State private var driveSync: DriveSync
     @State private var tab = AppTab.create
     @State private var sharedAudio: URL?
+    @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        let library = RecordingLibrary()
+        _library = State(initialValue: library)
+        _driveSync = State(initialValue: DriveSync(library: library))
+    }
 
     var body: some View {
         TabView(selection: $tab) {
@@ -30,9 +38,14 @@ struct RootView: View {
             AIView(polishers: polishers)
                 .tabItem { Label("AI", systemImage: "sparkles") }
                 .tag(AppTab.ai)
-            SettingsView(model: settings, library: library)
+            SettingsView(model: settings, library: library, driveSync: driveSync)
                 .tabItem { Label("Settings", systemImage: "gearshape") }
                 .tag(AppTab.settings)
+        }
+        // Sync with Google Drive when Pearl Forge opens, comes back, or is left.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase != .inactive else { return }
+            Task { await driveSync.sync() }
         }
         .onOpenURL { url in
             // A recording sent from another app with Share › Pearl Forge.

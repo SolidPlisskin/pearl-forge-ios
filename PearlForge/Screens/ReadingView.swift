@@ -85,7 +85,7 @@ struct ReadingView: View {
             }
             .navigationTitle("Reading")
             .searchable(text: $search, prompt: "Search your reading")
-            .refreshable { await library.refresh() }
+            .refreshable { await library.syncAndRefresh() }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {

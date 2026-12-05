@@ -1,0 +1,1683 @@
+[
+  {
+    "base": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "expected": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "Local title"
+    },
+    "local": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "Local title"
+    },
+    "name": "Both changed the title: this device wins",
+    "remote": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "Remote title"
+    },
+    "renames": []
+  },
+  {
+    "base": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "expected": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": true,
+      "gist": "I think it's worth it.",
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "local": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": true,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "name": "Different details changed: both kept",
+    "remote": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "gist": "I think it's worth it.",
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "renames": []
+  },
+  {
+    "base": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "expected": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-03-tighten.mp3",
+          "created": "2026-11-03T10:00:00Z",
+          "id": "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB",
+          "mode": "tighten",
+          "number": 3,
+          "text_file": "pearl-03-tighten.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-04-clean.mp3",
+          "created": "2026-11-03T10:00:00Z",
+          "id": "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA",
+          "mode": "clean",
+          "number": 4,
+          "text_file": "pearl-04-clean.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "local": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-03-clean.mp3",
+          "created": "2026-11-03T10:00:00Z",
+          "id": "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA",
+          "mode": "clean",
+          "number": 3,
+          "text_file": "pearl-03-clean.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "name": "A new pearl on each device: both kept, this device's renumbered",
+    "remote": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-03-tighten.mp3",
+          "created": "2026-11-03T10:00:00Z",
+          "id": "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB",
+          "mode": "tighten",
+          "number": 3,
+          "text_file": "pearl-03-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "renames": [
+      {
+        "from": "pearl-03-clean.txt",
+        "to": "pearl-04-clean.txt"
+      },
+      {
+        "from": "pearl-03-clean.mp3",
+        "to": "pearl-04-clean.mp3"
+      }
+    ]
+  },
+  {
+    "base": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "expected": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-03-clean.mp3",
+          "created": "2026-11-03T10:00:00Z",
+          "id": "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB",
+          "mode": "clean",
+          "number": 3,
+          "text_file": "pearl-03-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-04-lecture.mp3",
+          "created": "2026-11-04T10:00:00Z",
+          "id": "EEEEEEEE-EEEE-EEEE-EEEE-EEEEEEEEEEEE",
+          "mode": "lecture",
+          "number": 4,
+          "text_file": "pearl-04-lecture.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-05-clean.mp3",
+          "created": "2026-11-03T10:00:00Z",
+          "id": "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA",
+          "mode": "clean",
+          "number": 5,
+          "text_file": "pearl-05-clean.txt",
+          "video_file": "pearl-05-clean.mp4",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "local": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-03-clean.mp3",
+          "created": "2026-11-03T10:00:00Z",
+          "id": "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA",
+          "mode": "clean",
+          "number": 3,
+          "text_file": "pearl-03-clean.txt",
+          "video_file": "pearl-03-clean.mp4",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "name": "Renumbered past the other device's newest pearl, video renamed too",
+    "remote": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-03-clean.mp3",
+          "created": "2026-11-03T10:00:00Z",
+          "id": "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB",
+          "mode": "clean",
+          "number": 3,
+          "text_file": "pearl-03-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-04-lecture.mp3",
+          "created": "2026-11-04T10:00:00Z",
+          "id": "EEEEEEEE-EEEE-EEEE-EEEE-EEEEEEEEEEEE",
+          "mode": "lecture",
+          "number": 4,
+          "text_file": "pearl-04-lecture.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "renames": [
+      {
+        "from": "pearl-03-clean.txt",
+        "to": "pearl-05-clean.txt"
+      },
+      {
+        "from": "pearl-03-clean.mp3",
+        "to": "pearl-05-clean.mp3"
+      },
+      {
+        "from": "pearl-03-clean.mp4",
+        "to": "pearl-05-clean.mp4"
+      }
+    ]
+  },
+  {
+    "base": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "expected": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": true,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "Remote title"
+    },
+    "local": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": true,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "name": "Pearl deleted here, untouched there: stays deleted",
+    "remote": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "Remote title"
+    },
+    "renames": []
+  },
+  {
+    "base": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "expected": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "english": "In English.",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "local": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "name": "Pearl deleted here, changed there: the change wins",
+    "remote": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "english": "In English.",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "renames": []
+  },
+  {
+    "base": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "expected": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "english": "In English.",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "video_file": "pearl-01-clean.mp4",
+          "video_model": "kling",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "local": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "video_file": "pearl-01-clean.mp4",
+          "video_model": "kling",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "name": "Same pearl, different details: both kept",
+    "remote": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "english": "In English.",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "renames": []
+  },
+  {
+    "base": {
+      "categories": [
+        "Health",
+        "Work & Career"
+      ],
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "expected": {
+      "categories": [
+        "Work & Career",
+        "Relationships",
+        "Parenting"
+      ],
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "local": {
+      "categories": [
+        "Health",
+        "Work & Career",
+        "Relationships"
+      ],
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "name": "Topics: additions from both kept, removals from both applied",
+    "remote": {
+      "categories": [
+        "Work & Career",
+        "Parenting"
+      ],
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "renames": []
+  },
+  {
+    "base": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "expected": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [
+        {
+          "found": "2026-11-05T09:00:00Z",
+          "id": "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC",
+          "kind": "research",
+          "note": "Why it matters.",
+          "source": "JAMA",
+          "title": "Local paper",
+          "url": "https://example.org/Local-paper"
+        },
+        {
+          "found": "2026-11-05T09:00:00Z",
+          "id": "DDDDDDDD-DDDD-DDDD-DDDD-DDDDDDDDDDDD",
+          "kind": "research",
+          "note": "Why it matters.",
+          "source": "JAMA",
+          "title": "Remote paper",
+          "url": "https://example.org/Remote-paper"
+        }
+      ],
+      "title": "I think there's a decent"
+    },
+    "local": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [
+        {
+          "found": "2026-11-05T09:00:00Z",
+          "id": "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC",
+          "kind": "research",
+          "note": "Why it matters.",
+          "source": "JAMA",
+          "title": "Local paper",
+          "url": "https://example.org/Local-paper"
+        }
+      ],
+      "title": "I think there's a decent"
+    },
+    "name": "References found on both devices: all kept",
+    "remote": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [
+        {
+          "found": "2026-11-05T09:00:00Z",
+          "id": "DDDDDDDD-DDDD-DDDD-DDDD-DDDDDDDDDDDD",
+          "kind": "research",
+          "note": "Why it matters.",
+          "source": "JAMA",
+          "title": "Remote paper",
+          "url": "https://example.org/Remote-paper"
+        }
+      ],
+      "title": "I think there's a decent"
+    },
+    "renames": []
+  },
+  {
+    "base": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [
+        {
+          "found": "2026-11-05T09:00:00Z",
+          "id": "33333333-3333-3333-3333-333333333333",
+          "kind": "research",
+          "note": "Why it matters.",
+          "source": "JAMA",
+          "title": "Old paper",
+          "url": "https://example.org/Old-paper"
+        },
+        {
+          "found": "2026-11-05T09:00:00Z",
+          "id": "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC",
+          "kind": "research",
+          "note": "Why it matters.",
+          "source": "JAMA",
+          "title": "Kept paper",
+          "url": "https://example.org/Kept-paper"
+        }
+      ],
+      "title": "I think there's a decent"
+    },
+    "expected": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [
+        {
+          "found": "2026-11-05T09:00:00Z",
+          "id": "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC",
+          "kind": "research",
+          "note": "Why it matters.",
+          "source": "JAMA",
+          "title": "Kept paper",
+          "url": "https://example.org/Kept-paper"
+        },
+        {
+          "found": "2026-11-05T09:00:00Z",
+          "id": "DDDDDDDD-DDDD-DDDD-DDDD-DDDDDDDDDDDD",
+          "kind": "research",
+          "note": "Why it matters.",
+          "source": "JAMA",
+          "title": "New paper",
+          "url": "https://example.org/New-paper"
+        }
+      ],
+      "title": "I think there's a decent"
+    },
+    "local": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [
+        {
+          "found": "2026-11-05T09:00:00Z",
+          "id": "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC",
+          "kind": "research",
+          "note": "Why it matters.",
+          "source": "JAMA",
+          "title": "Kept paper",
+          "url": "https://example.org/Kept-paper"
+        }
+      ],
+      "title": "I think there's a decent"
+    },
+    "name": "A reference deleted here while one was found there",
+    "remote": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [
+        {
+          "found": "2026-11-05T09:00:00Z",
+          "id": "33333333-3333-3333-3333-333333333333",
+          "kind": "research",
+          "note": "Why it matters.",
+          "source": "JAMA",
+          "title": "Old paper",
+          "url": "https://example.org/Old-paper"
+        },
+        {
+          "found": "2026-11-05T09:00:00Z",
+          "id": "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC",
+          "kind": "research",
+          "note": "Why it matters.",
+          "source": "JAMA",
+          "title": "Kept paper",
+          "url": "https://example.org/Kept-paper"
+        },
+        {
+          "found": "2026-11-05T09:00:00Z",
+          "id": "DDDDDDDD-DDDD-DDDD-DDDD-DDDDDDDDDDDD",
+          "kind": "research",
+          "note": "Why it matters.",
+          "source": "JAMA",
+          "title": "New paper",
+          "url": "https://example.org/New-paper"
+        }
+      ],
+      "title": "I think there's a decent"
+    },
+    "renames": []
+  },
+  {
+    "base": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "gist": "Old gist.",
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "expected": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": true,
+      "gist": "New gist.",
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "local": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": true,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "name": "A detail cleared here, changed there: the change wins",
+    "remote": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "gist": "New gist.",
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "renames": []
+  },
+  {
+    "base": null,
+    "expected": {
+      "categories": [
+        "Health"
+      ],
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "gist": "Remote gist.",
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-tighten.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB",
+          "mode": "tighten",
+          "number": 1,
+          "text_file": "pearl-01-tighten.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA",
+          "mode": "clean",
+          "number": 2,
+          "text_file": "pearl-02-clean.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "Local"
+    },
+    "local": {
+      "categories": [
+        "Health"
+      ],
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "Local"
+    },
+    "name": "Never synced before: everything from both kept",
+    "remote": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "gist": "Remote gist.",
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-tighten.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB",
+          "mode": "tighten",
+          "number": 1,
+          "text_file": "pearl-01-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "Remote"
+    },
+    "renames": [
+      {
+        "from": "pearl-01-clean.txt",
+        "to": "pearl-02-clean.txt"
+      },
+      {
+        "from": "pearl-01-clean.mp3",
+        "to": "pearl-02-clean.mp3"
+      }
+    ]
+  },
+  {
+    "base": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "expected": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "lecture": {
+        "characters": 5100,
+        "claude_cost": 0.07,
+        "minutes": 5,
+        "model": "claude-sonnet-5-5",
+        "topic": "Sleep"
+      },
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "local": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "lecture": {
+        "claude_cost": 0.07,
+        "minutes": 5,
+        "model": "claude-sonnet-5-5",
+        "topic": "Sleep"
+      },
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "name": "Nested details added on both sides: combined",
+    "remote": {
+      "created": "2026-11-01T10:00:00Z",
+      "favorite": false,
+      "lecture": {
+        "characters": 5100,
+        "minutes": 5,
+        "model": "claude-sonnet-5-5",
+        "topic": "Sleep"
+      },
+      "original_file": "original.m4a",
+      "pearls": [
+        {
+          "audio_file": "pearl-01-clean.mp3",
+          "created": "2026-11-01T10:00:00Z",
+          "id": "11111111-1111-1111-1111-111111111111",
+          "mode": "clean",
+          "number": 1,
+          "text_file": "pearl-01-clean.txt",
+          "voice_id": "voice"
+        },
+        {
+          "audio_file": "pearl-02-tighten.mp3",
+          "created": "2026-11-02T10:00:00Z",
+          "id": "22222222-2222-2222-2222-222222222222",
+          "mode": "tighten",
+          "number": 2,
+          "text_file": "pearl-02-tighten.txt",
+          "voice_id": "voice"
+        }
+      ],
+      "references": [],
+      "title": "I think there's a decent"
+    },
+    "renames": []
+  }
+]

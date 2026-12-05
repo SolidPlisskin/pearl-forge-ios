@@ -87,7 +87,7 @@ struct HistoryView: View {
             }
             .navigationTitle("History")
             .searchable(text: $search, prompt: mode == .topics ? "Search topics" : "Search your thoughts, in any language")
-            .refreshable { await library.refresh() }
+            .refreshable { await library.syncAndRefresh() }
             .toolbar {
                 if mode == .recordings {
                     ToolbarItem(placement: .topBarTrailing) {

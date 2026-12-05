@@ -73,7 +73,7 @@ extension Forge {
         try await translate(text, system: TranslationPrompt.english, with: choice).text
     }
 
-    private static func translate(_ text: String, system: String,
+    static func translate(_ text: String, system: String,
                                   with choice: PolisherChoice) async throws -> Refinement {
         guard let key = KeychainStore.read(choice.provider.credential) else {
             throw PipelineError(message: "Add your \(choice.provider.name) key in the AI tab first.")
