@@ -19,7 +19,8 @@ final class CreateModel {
     /// A lecture you asked for, waiting for you to confirm it.
     struct LecturePlan: Equatable {
         var topic: String
-        var minutes: Int
+        var seconds: Int
+        var tone: SpeakingTone
         var model: String
     }
 
@@ -233,7 +234,8 @@ final class CreateModel {
                let request = LectureRequest.parse(transcript) {
                 // Asked for a lecture: show the plan and its cost first.
                 lecture = LecturePlan(topic: request.topic,
-                                      minutes: request.minutes.map(LectureLength.nearest) ?? LectureLength.standard,
+                                      seconds: request.seconds.map(LectureLength.nearest) ?? LectureLength.standard,
+                                      tone: request.tone ?? .natural,
                                       model: Self.savedLectureModel)
                 step = nil
                 return
@@ -311,11 +313,12 @@ final class CreateModel {
             if recordingID == nil {
                 step = .researching
                 researchProgress = ResearchProgress()
-                let written = try await Forge.writeLecture(topic: topic, minutes: plan.minutes, language: language,
+                let written = try await Forge.writeLecture(topic: topic, seconds: plan.seconds, language: language, tone: plan.tone,
                                                            model: plan.model) { @MainActor [weak self] progress in
                     self?.researchProgress = progress
                 }
-                let info = LectureInfo(topic: topic, minutes: plan.minutes, model: written.model,
+                let info = LectureInfo(topic: topic, minutes: max(1, (plan.seconds + 30) / 60), seconds: plan.seconds,
+                                       tone: plan.tone == .natural ? nil : plan.tone.rawValue, model: written.model,
                                        language: language?.code, summary: written.summary.isEmpty ? nil : written.summary,
                                        claudeCost: written.cost, estimatedClaudeCost: estimate,
                                        webSearches: written.usage.webSearches, characters: written.script.count,
@@ -384,7 +387,8 @@ final class CreateModel {
             try await library.updateText(text, of: pearlID, in: recordingID)
         }
         player.unload()
-        let audio = try await Forge.speak(text, voiceID: voiceID)
+        let tone = SpeakingTone(saved: library.entry(recordingID)?.pearl(pearlID)?.tone)
+        let audio = try await Forge.speak(text, voiceID: voiceID, tone: tone)
         try await library.setAudio(audio, of: pearlID, in: recordingID, voiceID: voiceID)
         spokenText = text
         let title = library.entry(recordingID)?.meta.title ?? RecordingFiles.title(for: text)

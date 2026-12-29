@@ -92,22 +92,54 @@ struct FalClient {
         let requestURL = Self.requestURL(id, endpoint: endpoint)
         var statusRequest = URLRequest(url: requestURL.appending(path: "status"), timeoutInterval: 60)
         authorize(&statusRequest)
-        let statusData = try await PipelineHTTP.send(statusRequest, failure: "Couldn't check on the video",
-                                                     explanations: [401: Self.badKeyMessage])
+        let (statusData, statusCode) = try await Self.fetch(statusRequest)
+        switch statusCode {
+        case 200..<300:
+            break
+        case 401:
+            throw PipelineError(message: Self.badKeyMessage)
+        case 404:
+            // fal has forgotten it: it keeps finished videos about a week.
+            throw VideoFailed(message: "fal.ai no longer has this video. It keeps them for about a week, so make it again.")
+        default:
+            throw PipelineError(message: "Couldn't check on the video (\(statusCode)): \(PipelineHTTP.readableMessage(from: statusData))")
+        }
 
         struct Status: Decodable {
             let status: String?
             let error: String?
+            let queuePosition: Int?
+
+            enum CodingKeys: String, CodingKey {
+                case status, error
+                case queuePosition = "queue_position"
+            }
         }
         let status = try JSONDecoder().decode(Status.self, from: statusData)
-        guard status.status == "COMPLETED" else { return .working }
+        switch status.status {
+        case "COMPLETED":
+            break
+        case "IN_QUEUE":
+            return .queued(position: status.queuePosition)
+        default:
+            return .working
+        }
         if let error = status.error, !error.isEmpty {
             throw VideoFailed(message: "fal.ai couldn't make the video: \(error) Failed videos aren't charged.")
         }
 
         var resultRequest = URLRequest(url: requestURL, timeoutInterval: 60)
         authorize(&resultRequest)
-        let resultData = try await PipelineHTTP.send(resultRequest, failure: "Couldn't fetch the finished video")
+        let (resultData, resultCode) = try await Self.fetch(resultRequest)
+        guard resultCode < 400 else {
+            // A finished request whose result is an error: the model gave up,
+            // and checking again won't change that.
+            if resultCode == 401 { throw PipelineError(message: Self.badKeyMessage) }
+            if resultCode == 429 || resultCode >= 502 {
+                throw PipelineError(message: "Couldn't fetch the finished video (\(resultCode)). Try Collect again in a minute.")
+            }
+            throw VideoFailed(message: "fal.ai couldn't make the video: \(PipelineHTTP.readableMessage(from: resultData)) Failed videos aren't charged.")
+        }
         struct Result: Decodable {
             struct File: Decodable { let url: String }
             let video: File?
@@ -120,13 +152,17 @@ struct FalClient {
         return .finished(url)
     }
 
-    /// Checks on a video until it's finished, then downloads it.
-    func waitForVideo(_ id: String, endpoint: String) async throws -> Data {
+    /// Checks on a video until it's finished, then downloads it. `progress`
+    /// hears where it has got to after each check.
+    func waitForVideo(_ id: String, endpoint: String,
+                      progress: @MainActor (VideoGeneration) -> Void = { _ in }) async throws -> Data {
         while true {
-            if case .finished(let url) = try await checkVideo(id, endpoint: endpoint) {
+            let state = try await checkVideo(id, endpoint: endpoint)
+            if case .finished(let url) = state {
                 return try await PipelineHTTP.send(URLRequest(url: url, timeoutInterval: PipelineConfig.requestTimeout),
                                                    failure: "Couldn't download the video")
             }
+            await progress(state)
             try await Task.sleep(for: AvatarVideo.pollInterval)
         }
     }
@@ -167,6 +203,13 @@ struct FalClient {
         put.httpBody = data
         _ = try await PipelineHTTP.send(put, failure: "Couldn't upload to fal.ai")
         return slot.fileURL
+    }
+
+    /// Sends a request and returns the body with its HTTP status, for replies
+    /// whose status decides between "try again" and "give up".
+    private static func fetch(_ request: URLRequest) async throws -> (Data, Int) {
+        let (data, response) = try await URLSession.shared.data(for: request)
+        return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
     }
 
     private func authorize(_ request: inout URLRequest) {

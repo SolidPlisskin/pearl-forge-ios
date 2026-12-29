@@ -161,9 +161,10 @@ final class RecordingLibrary {
     func createLecture(sourceAudio: URL?, request: String, lecture: WrittenLecture, info: LectureInfo,
                        voiceID: String) async throws -> (RecordingEntry, Pearl) {
         let created = Date()
-        let pearl = Pearl(id: UUID(), number: 1, created: created, mode: .lecture, notes: nil,
+        var pearl = Pearl(id: UUID(), number: 1, created: created, mode: .lecture, notes: nil,
                           refinedBy: lecture.model, polisher: PolisherProvider.anthropic.rawValue, voiceID: voiceID,
                           textFile: Pearl.baseName(number: 1, mode: .lecture) + ".txt", audioFile: nil)
+        pearl.tone = info.tone
         let meta = RecordingMeta(title: lecture.title, created: created,
                                  originalFile: sourceAudio.map(Self.originalName), favorite: false, pearls: [pearl],
                                  gist: lecture.summary.isEmpty ? nil : lecture.summary,
@@ -315,8 +316,10 @@ final class RecordingLibrary {
         }
     }
 
-    /// Saves edited text for a pearl and speaks it again, replacing its audio.
-    func respeak(_ pearlID: UUID, in entryID: String, text: String, voiceID: String) async -> Data? {
+    /// Saves edited text for a pearl and speaks it again, replacing its audio:
+    /// in `tone` when given (and kept for next time), else in its own tone.
+    func respeak(_ pearlID: UUID, in entryID: String, text: String, voiceID: String,
+                 tone: SpeakingTone? = nil) async -> Data? {
         guard forging[entryID] == nil else { return nil }
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
@@ -334,8 +337,12 @@ final class RecordingLibrary {
             if entry(entryID)?.pearlTexts[pearlID] != text {
                 try await updateText(text, of: pearlID, in: entryID)
             }
-            let audio = try await Forge.speak(text, voiceID: voiceID)
+            let spokenTone = tone ?? SpeakingTone(saved: entry(entryID)?.pearl(pearlID)?.tone)
+            let audio = try await Forge.speak(text, voiceID: voiceID, tone: spokenTone)
             try await setAudio(audio, of: pearlID, in: entryID, voiceID: voiceID)
+            if let tone {
+                try await updatePearl(pearlID, in: entryID) { $0.tone = tone == .natural ? nil : tone.rawValue }
+            }
             return audio
         } catch {
             forgeErrors[entryID] = error.localizedDescription
@@ -414,7 +421,10 @@ final class RecordingLibrary {
         await runVideoWork(pearlID, in: entryID) {
             let maker = model.isFal ? "fal.ai" : "ElevenLabs"
             self.videoWork[pearlID] = "Sending your pearl to \(maker)…"
-            let audio = try await self.audioData(audioFile, in: entryID)
+            var audio = try await self.audioData(audioFile, in: entryID)
+            // Older long pearls are several MP3s run together; send one clean
+            // file so the model hears (and charges for) the right length.
+            if MP3Frames.isStitched(audio) { audio = MP3Frames.clean(audio) }
             let seconds = AvatarVideo.seconds(of: audio)
             if let endpoint = model.falEndpoint {
                 let client = try Forge.fal()
@@ -428,9 +438,10 @@ final class RecordingLibrary {
                     $0.videoSeconds = seconds
                     $0.videoCost = seconds.flatMap { model.cost(seconds: $0) }
                     $0.videoCredits = nil
+                    $0.videoStarted = .now
                 }
-                try await self.saveFinishedVideo(of: pearlID, in: entryID, maker: maker) {
-                    try await client.waitForVideo(id, endpoint: endpoint)
+                try await self.saveFinishedVideo(of: pearlID, in: entryID, maker: maker) { progress in
+                    try await client.waitForVideo(id, endpoint: endpoint, progress: progress)
                 }
             } else {
                 let client = try Forge.elevenLabs()
@@ -444,9 +455,10 @@ final class RecordingLibrary {
                     $0.videoSeconds = seconds
                     $0.videoCost = nil
                     $0.videoCredits = nil
+                    $0.videoStarted = .now
                 }
-                try await self.saveFinishedVideo(of: pearlID, in: entryID, maker: maker) {
-                    try await client.waitForVideo(id)
+                try await self.saveFinishedVideo(of: pearlID, in: entryID, maker: maker) { progress in
+                    try await client.waitForVideo(id, progress: progress)
                 }
                 // What it cost: the change in credits used, when nothing else
                 // (such as a monthly reset) got in the way of measuring it.
@@ -464,17 +476,32 @@ final class RecordingLibrary {
               let id = pearl.videoGenerationID
         else { return }
         await runVideoWork(pearlID, in: entryID) {
+            // This checks on the video already started; it doesn't start or
+            // pay for another.
             if let endpoint = pearl.videoModel {
                 let client = try Forge.fal()
-                try await self.saveFinishedVideo(of: pearlID, in: entryID, maker: "fal.ai") {
-                    try await client.waitForVideo(id, endpoint: endpoint)
+                self.videoWork[pearlID] = "Checking on your video at fal.ai…"
+                try await self.saveFinishedVideo(of: pearlID, in: entryID, maker: "fal.ai") { progress in
+                    try await client.waitForVideo(id, endpoint: endpoint, progress: progress)
                 }
             } else {
                 let client = try Forge.elevenLabs()
-                try await self.saveFinishedVideo(of: pearlID, in: entryID, maker: "ElevenLabs") {
-                    try await client.waitForVideo(id)
+                self.videoWork[pearlID] = "Checking on your video at ElevenLabs…"
+                try await self.saveFinishedVideo(of: pearlID, in: entryID, maker: "ElevenLabs") { progress in
+                    try await client.waitForVideo(id, progress: progress)
                 }
             }
+        }
+    }
+
+    /// Lets go of a video that was started but can't be collected, so Make
+    /// video comes back. Whatever the service made (or didn't) stays there.
+    func forgetPendingVideo(of pearlID: UUID, in entryID: String) async {
+        guard videoWork[pearlID] == nil else { return }
+        videoErrors[pearlID] = nil
+        try? await updatePearl(pearlID, in: entryID) {
+            $0.videoGenerationID = nil
+            $0.videoCost = nil
         }
     }
 
@@ -501,10 +528,14 @@ final class RecordingLibrary {
     }
 
     /// Waits for the video being made, then saves it as the pearl's video.
+    /// `download` waits and fetches it, reporting where it has got to.
     private func saveFinishedVideo(of pearlID: UUID, in entryID: String, maker: String,
-                                   download: () async throws -> Data) async throws {
-        videoWork[pearlID] = "\(maker) is making your video. This takes a few minutes…"
-        let video = try await download()
+                                   download: (@escaping @MainActor (VideoGeneration) -> Void) async throws -> Data)
+        async throws {
+        let started = entry(entryID)?.pearl(pearlID)?.videoStarted
+        let video = try await download { [weak self] state in
+            self?.videoWork[pearlID] = Self.waitingMessage(state, maker: maker, started: started)
+        }
         videoWork[pearlID] = "Saving the video…"
         guard let pearl = entry(entryID)?.pearl(pearlID) else { throw Self.missingRecording }
         let file = Pearl.baseName(number: pearl.number, mode: pearl.mode) + ".mp4"
@@ -516,12 +547,38 @@ final class RecordingLibrary {
                 try? CoordinatedFiles.removeItem(at: folder.appending(path: oldFile))
             }
         }
+        // The video's own length: pearls measured before December 2026 could
+        // be far off (see MP3Frames), and fal.ai charges by the video's length.
+        let actual = try? await AVURLAsset(url: folder.appending(path: file)).load(.duration).seconds
         try await updatePearl(pearlID, in: entryID) {
             $0.videoFile = file
             $0.videoGenerationID = nil
             $0.subtitles = nil
+            if let actual, actual.isFinite, actual > 0 {
+                if let cost = $0.videoCost, let seconds = $0.videoSeconds, seconds > 0 {
+                    $0.videoCost = cost / seconds * actual
+                }
+                $0.videoSeconds = actual
+            }
         }
         forgetStill(of: pearlID)
+    }
+
+    /// What to show while a video is being made.
+    private static func waitingMessage(_ state: VideoGeneration, maker: String, started: Date?) -> String {
+        var since = ""
+        if let started {
+            let minutes = Int(Date.now.timeIntervalSince(started) / 60)
+            since = minutes < 1 ? " Started just now." : " Started \(minutes) min ago."
+        }
+        switch state {
+        case .queued(let position?) where position > 0:
+            return "Waiting in line at \(maker), \(position) ahead of yours.\(since)"
+        case .queued:
+            return "Waiting in line at \(maker).\(since)"
+        case .working, .finished:
+            return "\(maker) is making your video.\(since) Longer pearls take longer. You can leave and collect it later; that won't pay for another."
+        }
     }
 
     /// A still from a pearl's video for the library, made once and kept in

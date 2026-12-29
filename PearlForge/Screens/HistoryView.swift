@@ -357,7 +357,7 @@ private struct HistoryRow: View {
     private var pearlCount: String {
         var pearls = entry.meta.pearls.count == 1 ? "1 pearl" : "\(entry.meta.pearls.count) pearls"
         if let lecture = entry.meta.lecture {
-            pearls = "Lecture · about \(lecture.minutes) min"
+            pearls = "Lecture · about \(LectureLength.label(seconds: lecture.lengthSeconds))"
         } else if entry.meta.isTyped {
             pearls = "Typed · " + pearls
         }

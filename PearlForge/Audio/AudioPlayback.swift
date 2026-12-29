@@ -21,6 +21,9 @@ final class AudioPlayback {
     /// Loads audio data; `fileExtension` ("mp3", "m4a") helps identify it.
     func load(_ data: Data, fileExtension: String = "mp3", key: String? = nil) {
         unload()
+        // Older long pearls are several MP3s run together; cleaned, the
+        // player knows their real length.
+        let data = MP3Frames.isStitched(data) ? MP3Frames.clean(data) : data
         let hint = fileExtension == "m4a" ? AVFileType.m4a.rawValue : AVFileType.mp3.rawValue
         player = try? AVAudioPlayer(data: data, fileTypeHint: hint)
         player?.prepareToPlay()

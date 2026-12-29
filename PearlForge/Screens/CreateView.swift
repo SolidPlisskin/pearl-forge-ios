@@ -427,7 +427,7 @@ struct CreateView: View {
     private var refinedHeader: String {
         if let info = model.lectureInfo {
             let language = model.language.map { " · In \($0.name)" } ?? ""
-            return "Lecture · about \(info.minutes) min" + language
+            return "Lecture · about \(LectureLength.label(seconds: info.lengthSeconds))" + language
         }
         let mode = model.refinedMode ?? model.activeMode
         let language = model.language.map { " · In \($0.name)" } ?? ""
@@ -461,9 +461,14 @@ struct CreateView: View {
             }
             TextField("Topic", text: plan(\.topic, ""), axis: .vertical)
                 .lineLimit(1...4)
-            Picker("Length", selection: plan(\.minutes, LectureLength.standard)) {
-                ForEach(LectureLength.options, id: \.self) { minutes in
-                    Text("About \(minutes) min").tag(minutes)
+            Picker("Length", selection: plan(\.seconds, LectureLength.standard)) {
+                ForEach(LectureLength.options, id: \.self) { seconds in
+                    Text("About \(LectureLength.label(seconds: seconds))").tag(seconds)
+                }
+            }
+            Picker("Tone", selection: plan(\.tone, SpeakingTone.natural)) {
+                ForEach(SpeakingTone.allCases) { tone in
+                    Text(tone.name).tag(tone)
                 }
             }
             Picker("Researched by", selection: plan(\.model, CreateModel.lectureModels[0])) {
@@ -488,7 +493,7 @@ struct CreateView: View {
 
     private var lectureEstimate: LectureEstimate? {
         guard let plan = model.lecture else { return nil }
-        return LectureEstimate.make(minutes: plan.minutes, model: plan.model, credits: settings.credits,
+        return LectureEstimate.make(seconds: plan.seconds, model: plan.model, credits: settings.credits,
                                     pastRatios: library.lectureEstimateRatios(model: plan.model))
     }
 
@@ -497,7 +502,7 @@ struct CreateView: View {
         if let plan = model.lecture, let estimate = lectureEstimate {
             Section {
                 CostRow(title: "Research & writing", value: dollarRange(estimate.claudeLow, estimate.claudeHigh),
-                        detail: "\(CreateModel.lectureModelName(plan.model)) · up to \(LectureLength.webSearches(minutes: plan.minutes)) web searches")
+                        detail: "\(CreateModel.lectureModelName(plan.model)) · up to \(LectureLength.webSearches(seconds: plan.seconds)) web searches")
                 CostRow(title: "Your voice",
                         value: estimate.voiceDollars.map { "about " + $0.dollars } ?? "free plan",
                         detail: "About \(estimate.credits.formatted()) ElevenLabs credits")

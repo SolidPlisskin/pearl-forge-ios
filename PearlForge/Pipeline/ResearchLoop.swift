@@ -26,6 +26,13 @@ struct ResearchLoop {
     var failure = "The search failed"
     /// Sent once if Claude stops without calling the finishing tool.
     var nudge: String?
+    /// Checks what Claude passed to the finishing tool: nil when it's usable,
+    /// else what's wrong, which is sent back so Claude can call it again.
+    var check: (([String: Any]) -> String?)?
+    /// The last resort when Claude can't hand back a usable finishing call:
+    /// one more request, with tools turned off, asking for `prompt`; the
+    /// plain-text reply goes in the finishing input under `field`.
+    var plainTextFallback: (prompt: String, field: String)?
     var onProgress: (@MainActor (ResearchProgress) -> Void)?
 
     /// How the conversation ended when Claude didn't call the finishing tool.
@@ -54,12 +61,16 @@ struct ResearchLoop {
         var progress = ResearchProgress()
         var answeredBy = model
         var nudged = false
+        var retries = 0
+        var log: [[String: Any]] = []
 
         for _ in 0..<maxSteps {
             let response = try await send(messages)
             usage.add(response["usage"] as? [String: Any])
             if let model = response["model"] as? String { answeredBy = model }
             let content = response["content"] as? [[String: Any]] ?? []
+            log.append(Self.summary(of: response))
+            Self.saveLog(log)
             ReferenceFinder.collectURLs(in: content, into: &seenURLs)
             for block in content where block["type"] as? String == "server_tool_use" {
                 progress.webSearches += 1
@@ -74,7 +85,33 @@ struct ResearchLoop {
             case "tool_use":
                 let calls = content.filter { $0["type"] as? String == "tool_use" }
                 if let finish = calls.first(where: { $0["name"] as? String == finishName }) {
-                    return Outcome(input: finish["input"] as? [String: Any] ?? [:], seenURLs: seenURLs,
+                    let input = finish["input"] as? [String: Any] ?? [:]
+                    // A malformed hand-back (fields missing or garbled) goes
+                    // back to Claude with what's wrong, a couple of times.
+                    if let problem = check?(input), retries < 2 {
+                        retries += 1
+                        messages.append(["role": "assistant", "content": content])
+                        messages.append(["role": "user", "content": calls.map { call in
+                            let isFinish = (call["id"] as? String) == (finish["id"] as? String)
+                            return ["type": "tool_result", "tool_use_id": call["id"] as? String ?? "", "is_error": true,
+                                    "content": isFinish ? problem : "Not run: \(finishName) is being called again."]
+                        }])
+                        await onProgress?(progress)
+                        continue
+                    }
+                    // Still unusable: if the main text itself is missing,
+                    // ask for it as plain text; smaller gaps are filled later.
+                    if let problem = check?(input), let fallback = plainTextFallback,
+                       (input[fallback.field] as? String ?? "").count < 40 {
+                        messages.append(["role": "assistant", "content": content])
+                        messages.append(["role": "user", "content": calls.map { call in
+                            ["type": "tool_result", "tool_use_id": call["id"] as? String ?? "", "is_error": true,
+                             "content": (call["id"] as? String) == (finish["id"] as? String) ? problem : "Not run."]
+                        } + [["type": "text", "text": fallback.prompt]]])
+                        return try await finishInPlainText(messages, input: input, fallback: fallback, log: &log,
+                                                           seenURLs: seenURLs, papers: papers, usage: usage)
+                    }
+                    return Outcome(input: input, seenURLs: seenURLs,
                                    papers: papers, usage: usage, answeredBy: answeredBy)
                 }
                 var results: [[String: Any]] = []
@@ -99,16 +136,87 @@ struct ResearchLoop {
             case "max_tokens":
                 throw Stop.cutOff
             default:
-                throw Stop.unfinished
+                // Stopped again without finishing: ask for the plain text.
+                guard let fallback = plainTextFallback else { throw Stop.unfinished }
+                messages.append(["role": "assistant", "content": content])
+                messages.append(["role": "user", "content": fallback.prompt])
+                return try await finishInPlainText(messages, input: [:], fallback: fallback, log: &log,
+                                                   seenURLs: seenURLs, papers: papers, usage: usage)
             }
             await onProgress?(progress)
         }
-        throw Stop.tooManySteps
+        guard let fallback = plainTextFallback else { throw Stop.tooManySteps }
+        // Out of steps: whatever was last sent ended with Claude's turn, or
+        // with tool results waiting for it; add the request to the latter.
+        if messages.last?["role"] as? String == "user" {
+            var last = messages.removeLast()
+            let earlier = last["content"] as? [[String: Any]]
+                ?? [["type": "text", "text": last["content"] as? String ?? ""]]
+            last["content"] = earlier + [["type": "text", "text": fallback.prompt]]
+            messages.append(last)
+        } else {
+            messages.append(["role": "user", "content": fallback.prompt])
+        }
+        return try await finishInPlainText(messages, input: [:], fallback: fallback, log: &log,
+                                           seenURLs: seenURLs, papers: papers, usage: usage)
+    }
+
+    /// One more request with tools off (`tool_choice: none`), so the reply
+    /// can only be text: what the finishing call was meant to carry.
+    private func finishInPlainText(_ messages: [[String: Any]], input: [String: Any],
+                                   fallback: (prompt: String, field: String), log: inout [[String: Any]],
+                                   seenURLs: [String: String], papers: [String: PubMedPaper],
+                                   usage: ClaudeUsage) async throws -> Outcome {
+        var usage = usage
+        let response = try await send(messages, toolsOff: true)
+        usage.add(response["usage"] as? [String: Any])
+        log.append(Self.summary(of: response))
+        Self.saveLog(log)
+        switch response["stop_reason"] as? String {
+        case "refusal": throw Stop.refusal
+        case "max_tokens": throw Stop.cutOff
+        default: break
+        }
+        let text = (response["content"] as? [[String: Any]] ?? [])
+            .filter { $0["type"] as? String == "text" }
+            .compactMap { $0["text"] as? String }
+            .joined(separator: "\n\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        var finished = input
+        finished[fallback.field] = text
+        return Outcome(input: finished, seenURLs: seenURLs, papers: papers, usage: usage,
+                       answeredBy: response["model"] as? String ?? model)
+    }
+
+    // MARK: Diagnostics
+
+    /// The last research conversation, step by step, kept on the phone (in
+    /// Caches, so iOS may clear it) for working out why one went wrong. It
+    /// holds what Claude said and called, not the search results it read.
+    static let logURL = URL.cachesDirectory.appending(path: "last-research.json")
+
+    private static func summary(of response: [String: Any]) -> [String: Any] {
+        let content = response["content"] as? [[String: Any]] ?? []
+        let blocks: [[String: Any]] = content.map { block in
+            let type = block["type"] as? String ?? "?"
+            switch type {
+            case "text": return ["type": type, "text": block["text"] as? String ?? ""]
+            case "tool_use", "server_tool_use": return ["type": type, "name": block["name"] ?? "", "input": block["input"] ?? [:]]
+            default: return ["type": type]
+            }
+        }
+        return ["stop_reason": response["stop_reason"] ?? NSNull(), "model": response["model"] ?? "",
+                "usage": response["usage"] ?? [:], "content": blocks]
+    }
+
+    private static func saveLog(_ log: [[String: Any]]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: log, options: [.prettyPrinted]) else { return }
+        try? data.write(to: logURL)
     }
 
     // MARK: Request
 
-    private func send(_ messages: [[String: Any]]) async throws -> [String: Any] {
+    private func send(_ messages: [[String: Any]], toolsOff: Bool = false) async throws -> [String: Any] {
         var request = URLRequest(url: PipelineConfig.anthropicBase.appendingPathComponent("messages"),
                                  timeoutInterval: PipelineConfig.requestTimeout)
         request.httpMethod = "POST"
@@ -126,6 +234,10 @@ struct ResearchLoop {
             // those repeats much cheaper.
             "cache_control": ["type": "ephemeral"],
         ]
+        if toolsOff {
+            // The tools stay listed (earlier turns used them) but can't be called.
+            body["tool_choice"] = ["type": "none"]
+        }
         if AnthropicClient.fallbackModels.contains(model) {
             request.setValue("server-side-fallback-2026-07-01", forHTTPHeaderField: "anthropic-beta")
             body["fallbacks"] = "default"

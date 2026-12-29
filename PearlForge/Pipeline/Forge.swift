@@ -42,8 +42,8 @@ enum Forge {
         }
     }
 
-    static func speak(_ text: String, voiceID: String) async throws -> Data {
-        try await elevenLabs().synthesize(text, voiceID: voiceID)
+    static func speak(_ text: String, voiceID: String, tone: SpeakingTone = .natural) async throws -> Data {
+        try await elevenLabs().synthesize(text, voiceID: voiceID, tone: tone)
     }
 
     static func elevenLabs() throws -> ElevenLabsClient {

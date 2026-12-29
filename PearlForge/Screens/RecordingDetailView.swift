@@ -31,7 +31,7 @@ struct RecordingDetailView: View {
                 Text(entry.meta.created.formatted(date: .complete, time: .shortened))
                     .foregroundStyle(.secondary)
                 if let lecture = entry.meta.lecture {
-                    Label("Lecture · about \(lecture.minutes) min", systemImage: "graduationcap")
+                    Label("Lecture · about \(LectureLength.label(seconds: lecture.lengthSeconds))", systemImage: "graduationcap")
                         .foregroundStyle(.secondary)
                 }
                 if let gist = entry.meta.gist, !gist.isEmpty {

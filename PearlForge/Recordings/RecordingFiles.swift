@@ -35,15 +35,20 @@ struct Pearl: Codable, Identifiable, Equatable {
     var videoCredits: Int? = nil
     var videoCost: Double? = nil
     var videoSeconds: Double? = nil
+    /// When Pearl Forge asked ElevenLabs or fal.ai for the video, to say how
+    /// long it has been working on it.
+    var videoStarted: Date? = nil
     /// The pearl in English, for a pearl written in another language, so you
     /// can tell what it (and its video) says. Cleared when the text changes.
     var english: String? = nil
     /// English subtitles for the pearl's video, timed to its speech, for a
     /// video in another language. Cleared when the video changes.
     var subtitles: [Subtitle]? = nil
+    /// How the pearl is spoken (see SpeakingTone); nil is Natural.
+    var tone: String? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, number, created, mode, notes, polisher, english, subtitles
+        case id, number, created, mode, notes, polisher, english, subtitles, tone
         case refinedBy = "refined_by"
         case voiceID = "voice_id"
         case textFile = "text_file"
@@ -56,6 +61,7 @@ struct Pearl: Codable, Identifiable, Equatable {
         case videoCredits = "video_credits"
         case videoCost = "video_cost"
         case videoSeconds = "video_seconds"
+        case videoStarted = "video_started"
     }
 
     /// "pearl-02-tighten", the start of a pearl's file names.
@@ -118,8 +124,16 @@ struct Reference: Codable, Identifiable, Equatable, Hashable {
 /// What a lecture was asked for, and what it cost.
 struct LectureInfo: Codable, Equatable {
     var topic: String
-    /// The length asked for, in minutes.
+    /// The length asked for, in whole minutes (at least 1), as older versions
+    /// of Pearl Forge read it.
     var minutes: Int
+    /// The length asked for, in seconds; nil before lectures could be shorter
+    /// than a minute.
+    var seconds: Int? = nil
+    /// The tone it was written in (see SpeakingTone); nil is Natural.
+    var tone: String? = nil
+
+    var lengthSeconds: Int { seconds ?? minutes * 60 }
     /// The Claude model that researched and wrote it.
     var model: String
     /// The language it was written in, when you chose one.
@@ -144,7 +158,7 @@ struct LectureInfo: Codable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case topic, minutes, model, language, summary, characters
+        case topic, minutes, seconds, tone, model, language, summary, characters
         case claudeCost = "claude_cost"
         case estimatedClaudeCost = "estimated_claude_cost"
         case webSearches = "web_searches"

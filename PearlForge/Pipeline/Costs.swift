@@ -94,9 +94,9 @@ struct LectureEstimate: Equatable {
     /// and 3,600 out ($0.07); a 10-minute one with 5 web searches used 43,500,
     /// 31,000 and 6,100 ($0.22). Each web search adds what it read; the
     /// writing (and the thinking behind it) grows with the length.
-    static func typicalUsage(minutes: Int) -> ClaudeUsage {
-        let searches = Double(LectureLength.webSearches(minutes: minutes)) * 0.6
-        let scriptTokens = Double(LectureLength.words(minutes: minutes)) * 1.4
+    static func typicalUsage(seconds: Int) -> ClaudeUsage {
+        let searches = Double(LectureLength.webSearches(seconds: seconds)) * 0.6
+        let scriptTokens = Double(LectureLength.words(seconds: seconds)) * 1.4
         return ClaudeUsage(input: 50,
                            cacheWrite: Int(7_000 + searches * 6_500 + scriptTokens * 1.5),
                            cacheRead: Int(9_000 + searches * 4_500),
@@ -107,15 +107,15 @@ struct LectureEstimate: Equatable {
     /// The estimate for a lecture. `pastRatios` are past lectures' actual
     /// Claude cost over their unadjusted estimate, newest first; they nudge
     /// this estimate toward what your lectures really cost.
-    static func make(minutes: Int, model: String, credits: VoiceCredits?, pastRatios: [Double]) -> LectureEstimate? {
+    static func make(seconds: Int, model: String, credits: VoiceCredits?, pastRatios: [Double]) -> LectureEstimate? {
         guard let price = ClaudePrice.byModel[model] else { return nil }
-        let base = price.cost(of: typicalUsage(minutes: minutes))
+        let base = price.cost(of: typicalUsage(seconds: seconds))
         let recent = pastRatios.prefix(5).sorted()
         let factor = recent.isEmpty ? 1 : min(4, max(0.25, recent[recent.count / 2]))
         let middle = base * factor
         // Wide until a few real lectures have shown how far off it runs.
         let (low, high) = recent.count >= 2 ? (0.75, 1.3) : (0.5, 1.5)
-        let characters = LectureLength.characters(minutes: minutes)
+        let characters = LectureLength.characters(seconds: seconds)
         let rate = credits.map(\.dollarsPerThousand) ?? VoiceCredits.dollarsPerThousand(tier: nil)
         return LectureEstimate(claudeLow: middle * low, claudeHigh: middle * high, claudeBase: base,
                                credits: characters, voiceDollars: rate.map { Double(characters) / 1000 * $0 },

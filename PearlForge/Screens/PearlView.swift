@@ -16,6 +16,8 @@ struct PearlView: View {
     @State private var didLoadText = false
     @State private var confirmingDelete = false
     @State private var actionError: String?
+    /// A tone chosen for speaking the pearl again, until it has been spoken.
+    @State private var pickedTone: SpeakingTone?
     @State private var videoQuote: String?
     /// The model and avatar the quote was worked out for.
     @State private var quotedModel: VideoModel?
@@ -81,6 +83,19 @@ struct PearlView: View {
                     } label: {
                         Label("Share audio", systemImage: "square.and.arrow.up")
                     }
+                    Picker("Tone", selection: Binding(get: { pickedTone ?? SpeakingTone(saved: pearl.tone) },
+                                                      set: { pickedTone = $0 })) {
+                        ForEach(SpeakingTone.allCases) { tone in
+                            Text(tone.name).tag(tone)
+                        }
+                    }
+                    .disabled(isBusy)
+                    if let pickedTone, pickedTone != SpeakingTone(saved: pearl.tone) {
+                        Button("Speak it again, \(pickedTone.name.lowercased())") {
+                            Task { await respeak(savedText, tone: pickedTone) }
+                        }
+                        .disabled(isBusy)
+                    }
                 } else {
                     Button("Speak it in your voice") {
                         Task { await respeak(savedText) }
@@ -91,6 +106,8 @@ struct PearlView: View {
             } footer: {
                 if let error = library.forgeErrors[entryID] ?? actionError {
                     Text(error).foregroundStyle(.red)
+                } else if pearl.audioFile != nil {
+                    Text("Tone changes how your voice delivers the same words. Speaking it again uses ElevenLabs credits, about the same as the first time.")
                 }
             }
 
@@ -178,8 +195,11 @@ struct PearlView: View {
                             isPresented: Binding(get: { videoQuote != nil }, set: { if !$0 { videoQuote = nil } }),
                             titleVisibility: .visible) {
             Button("Make video") {
-                guard let avatar = quotedAvatar, let picture = settings.avatarPictures[avatar.id],
-                      let model = quotedModel else { return }
+                guard let avatar = quotedAvatar, let model = quotedModel else { return }
+                guard let picture = settings.avatarPictures[avatar.id] else {
+                    videoActionError = "The picture for your avatar \u{201C}\(avatar.name)\u{201D} couldn't be found. Choose it again in Settings › Video avatars."
+                    return
+                }
                 Task { await library.makeVideo(of: pearlID, in: entryID, avatar: avatar, picture: picture, with: model) }
             }
         } message: {
@@ -327,6 +347,13 @@ struct PearlView: View {
                     } label: {
                         Label("Collect your video from \(pearl.videoModel == nil ? "ElevenLabs" : "fal.ai")",
                               systemImage: "arrow.down.circle")
+                    }
+                    if library.videoErrors[pearlID] != nil {
+                        // A video that keeps failing to collect shouldn't
+                        // keep the pearl from getting a new one.
+                        Button("Start over and make a new video", systemImage: "arrow.counterclockwise") {
+                            Task { await library.forgetPendingVideo(of: pearlID, in: entryID) }
+                        }
                     }
                 } else if pearl.audioFile != nil {
                     if settings.avatars.count > 1 {
@@ -483,18 +510,26 @@ struct PearlView: View {
         if settings.avatars.count > 1, let avatar = quotedAvatar {
             lines.insert("Your avatar \u{201C}\(avatar.name)\u{201D} will speak it.", at: 0)
         }
-        lines.append("It takes a few minutes. Keep Pearl Forge open; if you leave, come back to this pearl to collect the video.")
+        lines.append("A short pearl takes a few minutes; a long one can take much longer. If you leave, come back to this pearl and tap Collect. That checks on this same video and doesn't pay for another.")
         quotedModel = model
         videoQuote = lines.joined(separator: "\n\n")
     }
 
-    private func quoteFalVideo(_ model: VideoModel, seconds: Double, length: String) {
-        if let longest = model.maxSeconds, seconds > longest {
-            let limit = Duration.seconds(longest).formatted(.time(pattern: .minuteSecond))
-            videoActionError = "\(model.name) takes pearls up to \(limit), and this one runs \(length). Choose another model in Settings › Video avatars."
-            return
-        }
+    private func quoteFalVideo(_ chosen: VideoModel, seconds: Double, length: String) {
+        var model = chosen
         var lines: [String] = []
+        // fal.ai wants the audio under the limit, so a pearl right at it is
+        // too long too. This one pearl goes to a model without a limit; the
+        // choice in Settings stays as it is.
+        if let longest = chosen.maxSeconds, seconds >= longest - 1 {
+            let limit = Duration.seconds(longest).formatted(.time(pattern: .minuteSecond))
+            guard let instead = VideoModel.fal.first(where: { $0.maxSeconds == nil }) else {
+                videoActionError = "\(chosen.name) takes pearls up to \(limit), and this one runs \(length). Choose another model in Settings › Video avatars."
+                return
+            }
+            model = instead
+            lines.append("\(chosen.name) only takes pearls under \(limit), and this one runs \(length), so this video will be made with \(instead.name). Your choice in Settings stays as it is.")
+        }
         if let cost = model.cost(seconds: seconds), let rate = model.dollarsPerSecond {
             lines.append("This pearl runs \(length). With \(model.name) it should cost about \(cost.dollars) (fal.ai charges \(rate.formatted(.currency(code: "USD").precision(.fractionLength(2...4)))) a second).")
         }
@@ -504,7 +539,7 @@ struct PearlView: View {
         if settings.avatars.count > 1, let avatar = quotedAvatar {
             lines.insert("Your avatar \u{201C}\(avatar.name)\u{201D} will speak it.", at: 0)
         }
-        lines.append("It takes a few minutes. Keep Pearl Forge open; if you leave, come back to this pearl to collect the video.")
+        lines.append("A short pearl takes a few minutes; a long one can take much longer. If you leave, come back to this pearl and tap Collect. That checks on this same video and doesn't pay for another.")
         quotedModel = model
         videoQuote = lines.joined(separator: "\n\n")
     }
@@ -532,9 +567,10 @@ struct PearlView: View {
         }
     }
 
-    private func respeak(_ newText: String) async {
+    private func respeak(_ newText: String, tone: SpeakingTone? = nil) async {
         if let audio = await library.respeak(pearlID, in: entryID, text: newText,
-                                             voiceID: settings.selectedVoiceID) {
+                                             voiceID: settings.selectedVoiceID, tone: tone) {
+            pickedTone = nil
             text = newText.trimmingCharacters(in: .whitespacesAndNewlines)
             player.load(audio, key: pearlID.uuidString)
             player.play()

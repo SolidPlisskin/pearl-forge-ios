@@ -14,8 +14,9 @@ enum AvatarVideo {
     static let chosenModelKey = "videoModel"
     /// Sent with every fal.ai video. Left to themselves the models invent
     /// gestures, such as a floating hand waving in from the bottom of a
-    /// picture cut off at the chest.
-    static let directions = "A person speaking directly to the camera with a calm, natural expression and subtle head movement. Hands and arms stay still and out of view. Steady framing, no camera movement."
+    /// picture cut off at the chest, and Kling Pro once painted a green,
+    /// bird-like pattern onto a plain black shirt (December 2026).
+    static let directions = "A person speaking directly to the camera with a calm, natural expression and subtle head movement. Hands and arms stay still and out of view. Clothing stays exactly as in the photo: plain fabric, with no logos, prints, graphics, patterns or colour changes appearing on it. Steady framing, no camera movement."
 
     static let needsProMessage = "Making videos from the app needs ElevenLabs Pro or higher. On your plan, make the video in ElevenLabs Avatars instead, then use Add video."
 
@@ -28,9 +29,12 @@ enum AvatarVideo {
 
     // MARK: Cost
 
-    /// How long the pearl's audio plays for.
+    /// How long the pearl's audio plays for. MP3s are measured frame by
+    /// frame: a lecture spoken in pieces before December 2026 carries the
+    /// first piece's length in its header, which AVAudioPlayer believes.
     static func seconds(of audio: Data) -> Double? {
-        (try? AVAudioPlayer(data: audio)).map(\.duration).flatMap { $0 > 0 ? $0 : nil }
+        MP3Frames.seconds(of: audio)
+            ?? (try? AVAudioPlayer(data: audio)).map(\.duration).flatMap { $0 > 0 ? $0 : nil }
     }
 
     /// Credits per second of speech, from the videos Pearl Forge made before
@@ -129,9 +133,11 @@ struct VideoFailed: LocalizedError {
     var errorDescription: String? { message }
 }
 
-/// A video ElevenLabs or fal.ai is making: still going, or finished with a
+/// A video ElevenLabs or fal.ai is making: waiting its turn (with how many
+/// are ahead of it, when the service says), being made, or finished with a
 /// download link.
 enum VideoGeneration {
+    case queued(position: Int?)
     case working
     case finished(URL)
 }
@@ -199,13 +205,16 @@ extension ElevenLabsClient {
         }
     }
 
-    /// Checks on a video until it's finished, then downloads it.
-    func waitForVideo(_ id: String) async throws -> Data {
+    /// Checks on a video until it's finished, then downloads it. `progress`
+    /// hears where it has got to after each check.
+    func waitForVideo(_ id: String, progress: @MainActor (VideoGeneration) -> Void = { _ in }) async throws -> Data {
         while true {
-            if case .finished(let url) = try await checkVideo(id) {
+            let state = try await checkVideo(id)
+            if case .finished(let url) = state {
                 return try await PipelineHTTP.send(URLRequest(url: url, timeoutInterval: PipelineConfig.requestTimeout),
                                                    failure: "Couldn't download the video")
             }
+            await progress(state)
             try await Task.sleep(for: AvatarVideo.pollInterval)
         }
     }

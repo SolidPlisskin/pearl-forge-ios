@@ -116,8 +116,9 @@ struct ElevenLabsClient {
     // MARK: Text-to-speech
 
     /// Speech for `text` in the given voice, as MP3 data. Long text is spoken
-    /// in chunks, each told its neighbours so the delivery stays continuous.
-    func synthesize(_ text: String, voiceID: String) async throws -> Data {
+    /// in chunks, each told its neighbours so the delivery stays continuous,
+    /// then joined into one clean MP3 (see MP3Frames).
+    func synthesize(_ text: String, voiceID: String, tone: SpeakingTone = .natural) async throws -> Data {
         guard !voiceID.isEmpty else {
             throw PipelineError(message: "No voice is selected. Pick your ElevenLabs voice in Settings first.")
         }
@@ -130,9 +131,11 @@ struct ElevenLabsClient {
             .appendingPathComponent("text-to-speech")
             .appendingPathComponent(voiceID)
         let chunks = Self.splitForSpeech(text)
-        var audio = Data()
+        let voiceSettings = try await settings(for: tone, voiceID: voiceID)
+        var pieces: [Data] = []
         for (index, chunk) in chunks.enumerated() {
-            var body = ["text": chunk, "model_id": PipelineConfig.speechModel]
+            var body: [String: Any] = ["text": chunk, "model_id": PipelineConfig.speechModel]
+            if let voiceSettings { body["voice_settings"] = voiceSettings }
             // Pass neighbouring text so prosody stays continuous across chunks.
             if index > 0 { body["previous_text"] = chunks[index - 1] }
             if index < chunks.count - 1 { body["next_text"] = chunks[index + 1] }
@@ -142,10 +145,33 @@ struct ElevenLabsClient {
             request.setValue(apiKey, forHTTPHeaderField: "xi-api-key")
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.setValue("audio/mpeg", forHTTPHeaderField: "Accept")
-            request.httpBody = try JSONEncoder().encode(body)
-            audio.append(try await PipelineHTTP.send(request, failure: "Voice generation failed"))
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+            pieces.append(try await PipelineHTTP.send(request, failure: "Voice generation failed"))
         }
-        return audio
+        return MP3Frames.join(pieces)
+    }
+
+    /// The voice settings for a tone: your voice's own saved settings (so its
+    /// likeness stays as you set it), with its expressiveness, style and pace
+    /// changed. Nil for Natural, which sends nothing and keeps the voice as is.
+    private func settings(for tone: SpeakingTone, voiceID: String) async throws -> [String: Any]? {
+        guard let change = tone.voice else { return nil }
+        var request = URLRequest(url: PipelineConfig.elevenLabsBase.appendingPathComponent("voices")
+                                    .appendingPathComponent(voiceID).appendingPathComponent("settings"),
+                                 timeoutInterval: 30)
+        request.setValue(apiKey, forHTTPHeaderField: "xi-api-key")
+        var saved: [String: Any] = [:]
+        if let data = try? await PipelineHTTP.send(request, failure: "Couldn't read your voice's settings"),
+           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            saved = object
+        }
+        return [
+            "stability": change.stability,
+            "similarity_boost": saved["similarity_boost"] as? Double ?? 0.75,
+            "style": change.style,
+            "use_speaker_boost": saved["use_speaker_boost"] as? Bool ?? true,
+            "speed": change.speed,
+        ]
     }
 
     /// Splits long text into chunks on paragraph, then sentence, boundaries.
