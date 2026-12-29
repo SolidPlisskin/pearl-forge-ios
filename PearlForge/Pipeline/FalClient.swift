@@ -132,13 +132,20 @@ struct FalClient {
         authorize(&resultRequest)
         let (resultData, resultCode) = try await Self.fetch(resultRequest)
         guard resultCode < 400 else {
-            // A finished request whose result is an error: the model gave up,
-            // and checking again won't change that.
-            if resultCode == 401 { throw PipelineError(message: Self.badKeyMessage) }
-            if resultCode == 429 || resultCode >= 502 {
-                throw PipelineError(message: "Couldn't fetch the finished video (\(resultCode)). Try Collect again in a minute.")
+            // VideoFailed forgets the video, so it's only for answers that
+            // checking again won't change. Anything else (a server error,
+            // say) may pass, and the finished video is paid for: keep it on
+            // record for Collect. Start over is there if it never comes.
+            switch resultCode {
+            case 400, 422:
+                throw VideoFailed(message: "fal.ai couldn't make the video: \(PipelineHTTP.readableMessage(from: resultData)) Failed videos aren't charged.")
+            case 404, 410:
+                throw VideoFailed(message: "fal.ai no longer has this video. It keeps them for about a week, so make it again.")
+            case 401:
+                throw PipelineError(message: Self.badKeyMessage)
+            default:
+                throw PipelineError(message: "Couldn't fetch the finished video (\(resultCode)). Try Collect again in a few minutes.")
             }
-            throw VideoFailed(message: "fal.ai couldn't make the video: \(PipelineHTTP.readableMessage(from: resultData)) Failed videos aren't charged.")
         }
         struct Result: Decodable {
             struct File: Decodable { let url: String }

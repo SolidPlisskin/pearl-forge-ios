@@ -31,8 +31,9 @@ struct ResearchLoop {
     var check: (([String: Any]) -> String?)?
     /// The last resort when Claude can't hand back a usable finishing call:
     /// one more request, with tools turned off, asking for `prompt`; the
-    /// plain-text reply goes in the finishing input under `field`.
-    var plainTextFallback: (prompt: String, field: String)?
+    /// plain-text reply goes in the finishing input under `field`. It's used
+    /// when that field has fewer than `minimumWords` words.
+    var plainTextFallback: (prompt: String, field: String, minimumWords: Int)?
     var onProgress: (@MainActor (ResearchProgress) -> Void)?
 
     /// How the conversation ended when Claude didn't call the finishing tool.
@@ -99,10 +100,10 @@ struct ResearchLoop {
                         await onProgress?(progress)
                         continue
                     }
-                    // Still unusable: if the main text itself is missing,
+                    // Still unusable: if the main text itself is missing or cut short,
                     // ask for it as plain text; smaller gaps are filled later.
                     if let problem = check?(input), let fallback = plainTextFallback,
-                       (input[fallback.field] as? String ?? "").count < 40 {
+                       (input[fallback.field] as? String ?? "").split(whereSeparator: \.isWhitespace).count < fallback.minimumWords {
                         messages.append(["role": "assistant", "content": content])
                         messages.append(["role": "user", "content": calls.map { call in
                             ["type": "tool_result", "tool_use_id": call["id"] as? String ?? "", "is_error": true,
@@ -164,7 +165,7 @@ struct ResearchLoop {
     /// One more request with tools off (`tool_choice: none`), so the reply
     /// can only be text: what the finishing call was meant to carry.
     private func finishInPlainText(_ messages: [[String: Any]], input: [String: Any],
-                                   fallback: (prompt: String, field: String), log: inout [[String: Any]],
+                                   fallback: (prompt: String, field: String, minimumWords: Int), log: inout [[String: Any]],
                                    seenURLs: [String: String], papers: [String: PubMedPaper],
                                    usage: ClaudeUsage) async throws -> Outcome {
         var usage = usage

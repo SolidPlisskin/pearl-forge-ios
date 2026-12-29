@@ -36,9 +36,10 @@ enum LectureLength {
     /// introduction, a roadmap and a recap.
     static func isBrief(seconds: Int) -> Bool { seconds < 120 }
 
-    /// The offered length closest to the one asked for.
+    /// The offered length closest to the one asked for; the longer one when
+    /// it falls halfway ("two minutes" is as near to 1 as to 3).
     static func nearest(to seconds: Int) -> Int {
-        options.min { abs($0 - seconds) < abs($1 - seconds) } ?? standard
+        options.min { (abs($0 - seconds), -$0) < (abs($1 - seconds), -$1) } ?? standard
     }
 
     /// "30 sec", "1 min", "10 min".
@@ -238,6 +239,9 @@ struct LectureWriter {
     let workspaceID: String?
     let model: String
 
+    /// Fewer words than this isn't a lecture, even a 30-second one.
+    static let minimumWords = 12
+
     func write(topic: String, seconds: Int, language: SpeechLanguage?, tone: SpeakingTone = .natural,
                onProgress: (@MainActor (ResearchProgress) -> Void)? = nil) async throws -> WrittenLecture {
         let loop = ResearchLoop(apiKey: apiKey, workspaceID: workspaceID, model: model,
@@ -247,7 +251,7 @@ struct LectureWriter {
                                 failure: "The lecture failed",
                                 nudge: "Please write the lecture now and call write_lecture with it.",
                                 check: Self.problem(with:),
-                                plainTextFallback: (prompt: "Skip the write_lecture tool now. Reply with only the finished lecture script, exactly as it should be spoken aloud: no title, no heading, no notes, no list of sources, nothing before or after it.", field: "script"),
+                                plainTextFallback: (prompt: "Skip the write_lecture tool now. Reply with only the finished lecture script, exactly as it should be spoken aloud: no title, no heading, no notes, no list of sources, nothing before or after it.", field: "script", minimumWords: Self.minimumWords),
                                 onProgress: onProgress)
         let outcome: ResearchLoop.Outcome
         do {
@@ -267,7 +271,7 @@ struct LectureWriter {
         let script = Self.forSpeaking(field("script"))
         // A 30-second lecture is only about 75 words, so anything past a
         // sentence or two counts; this only catches a script that didn't come.
-        guard script.split(whereSeparator: \.isWhitespace).count >= 12 else {
+        guard script.split(whereSeparator: \.isWhitespace).count >= Self.minimumWords else {
             throw PipelineError(message: script.isEmpty
                 ? "Claude finished without writing the lecture. Please try again."
                 : "Claude's lecture came back only a few words long. Please try again, or pick a longer length.")
@@ -291,7 +295,7 @@ struct LectureWriter {
     static func problem(with input: [String: Any]) -> String? {
         var missing: [String] = []
         let script = (input["script"] as? String ?? "").split(whereSeparator: \.isWhitespace)
-        if script.count < 12 { missing.append("\"script\" (the whole lecture as it should be spoken)") }
+        if script.count < minimumWords { missing.append("\"script\" (the whole lecture as it should be spoken)") }
         if (input["title"] as? String ?? "").isEmpty { missing.append("\"title\"") }
         if !(input["sources"] is [Any]) { missing.append("\"sources\" as a JSON array of objects, not a string") }
         guard !missing.isEmpty else { return nil }
