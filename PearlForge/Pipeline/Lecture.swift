@@ -114,15 +114,18 @@ struct LectureRequest: Equatable {
 
     private static let trailingLength = try! NSRegularExpression(pattern: #"""
         [\s,;\-–—]+(?:(?:for|lasting|taking|that['’]?s|that\s+is|of)\s+)?(?:(?:about|around|roughly|maybe)\s+)?
-        (?:\d{1,3}|\#(lengthWords)|an?|half\s+an?)[\s-]*\#(units)(?:\s+long)?$
+        \#(amounts)[\s-]*\#(units)(?:\s+long)?$
         """#, options: [.caseInsensitive, .allowCommentsAndWhitespace])
+
+    /// "5", "five", "two and a half", "an", "half an", "a half".
+    private static let amounts = #"(?:(?:\d{1,3}|\#(lengthWords))(?:[\s-]+and[\s-]+a[\s-]+half)?|(?:an?[\s-]+)?half(?:[\s-]+an?)?|an?)"#
 
     private static let units = #"(?:sec(?:ond)?s?|min(?:ute)?s?|h(?:ou)?rs?)\b"#
 
     /// A length said in seconds, minutes or hours ("30-second", "five minute",
     /// "an hour"), in seconds; or a size word ("short", "in-depth").
     private static let spokenLength = try! NSRegularExpression(pattern: #"""
-        (?<amount>\d{1,3}|\#(lengthWords)|an?|half\s+an?)[\s-]*(?<unit>\#(units))
+        (?<amount>\#(amounts))[\s-]*(?<unit>\#(units))
         """#, options: [.caseInsensitive, .allowCommentsAndWhitespace])
 
     private static func lengthSeconds(_ text: String) -> Int? {
@@ -132,7 +135,8 @@ struct LectureRequest: Equatable {
            let unitRange = Range(match.range(withName: "unit"), in: text) {
             let amountText = text[amountRange].lowercased()
             let amount: Double
-            if amountText.hasPrefix("half") { amount = 0.5 }
+            let first = amountText.split { $0.isWhitespace || $0 == "-" }.first.map(String.init) ?? ""
+            if amountText.contains("half") { amount = Double(number(first) ?? 0) + 0.5 }
             else if amountText == "a" || amountText == "an" { amount = 1 }
             else if let value = number(amountText) { amount = Double(value) }
             else { return nil }

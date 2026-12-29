@@ -100,6 +100,12 @@ struct PearlView: View {
                     Button("Speak it in your voice") {
                         Task { await respeak(savedText) }
                     }
+                    if SpeakingTone(saved: pearl.tone) != .natural {
+                        // A way on if the tone itself can't be used.
+                        Button("Speak it in the Natural tone") {
+                            Task { await respeak(savedText, tone: .natural) }
+                        }
+                    }
                 }
             } header: {
                 Text("In your voice")

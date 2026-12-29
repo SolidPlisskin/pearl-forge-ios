@@ -154,24 +154,23 @@ struct ElevenLabsClient {
     /// The voice settings for a tone: your voice's own saved settings (so its
     /// likeness stays as you set it), with its expressiveness, style and pace
     /// changed. Nil for Natural, which sends nothing and keeps the voice as is.
+    /// Stops if the saved settings can't be read, before any credits are
+    /// spent, rather than guess at them and sound less like you.
     private func settings(for tone: SpeakingTone, voiceID: String) async throws -> [String: Any]? {
         guard let change = tone.voice else { return nil }
         var request = URLRequest(url: PipelineConfig.elevenLabsBase.appendingPathComponent("voices")
                                     .appendingPathComponent(voiceID).appendingPathComponent("settings"),
                                  timeoutInterval: 30)
         request.setValue(apiKey, forHTTPHeaderField: "xi-api-key")
-        var saved: [String: Any] = [:]
-        if let data = try? await PipelineHTTP.send(request, failure: "Couldn't read your voice's settings"),
-           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            saved = object
+        let data = try await PipelineHTTP.send(request, failure: "The \(tone.name) tone needs your voice's saved settings, which couldn't be read. Try again, or use the Natural tone")
+        guard var settings = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw PipelineError(message: "ElevenLabs' reply about your voice's settings couldn't be read. Try again, or use the Natural tone.")
         }
-        return [
-            "stability": change.stability,
-            "similarity_boost": saved["similarity_boost"] as? Double ?? 0.75,
-            "style": change.style,
-            "use_speaker_boost": saved["use_speaker_boost"] as? Bool ?? true,
-            "speed": change.speed,
-        ]
+        settings = settings.filter { ["similarity_boost", "use_speaker_boost"].contains($0.key) && !($0.value is NSNull) }
+        settings["stability"] = change.stability
+        settings["style"] = change.style
+        settings["speed"] = change.speed
+        return settings
     }
 
     /// Splits long text into chunks on paragraph, then sentence, boundaries.
