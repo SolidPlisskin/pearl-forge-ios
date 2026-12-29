@@ -45,6 +45,7 @@ struct RootView: View {
         // Sync with Google Drive when Pearl Forge opens, comes back, or is left.
         .onChange(of: scenePhase) { _, phase in
             guard phase != .inactive else { return }
+            if phase == .active { library.collectWaitingVideos() }
             Task { await driveSync.sync() }
         }
         .onOpenURL { url in

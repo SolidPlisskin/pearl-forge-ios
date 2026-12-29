@@ -216,8 +216,8 @@ final class CreateModel {
         guard hasInput, step == nil else { return }
         errorMessage = nil
         // Give the requests time to finish if the phone is locked mid-way.
-        let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Refine and speak")
-        defer { UIApplication.shared.endBackgroundTask(backgroundTask) }
+        let backgroundTask = BackgroundTime("Refine and speak")
+        defer { backgroundTask.end() }
 
         do {
             if transcript == nil {
@@ -302,11 +302,11 @@ final class CreateModel {
         UserDefaults.standard.set(plan.model, forKey: Self.lectureModelKey)
         // Research takes a few minutes; keep the screen on so the phone
         // doesn't lock and pause it.
-        let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Give a lecture")
+        let backgroundTask = BackgroundTime("Give a lecture")
         UIApplication.shared.isIdleTimerDisabled = true
         defer {
             UIApplication.shared.isIdleTimerDisabled = false
-            UIApplication.shared.endBackgroundTask(backgroundTask)
+            backgroundTask.end()
         }
 
         do {

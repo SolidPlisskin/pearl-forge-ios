@@ -125,6 +125,61 @@ struct VideoModel: Identifiable, Hashable {
     }
 }
 
+extension AvatarVideo {
+    /// How many checks in a row may go wrong before waiting stops.
+    static let missesAllowed = 6
+
+    /// Checks on a video until it's finished, then downloads it. A dropped
+    /// connection doesn't stop the wait: iOS cuts them whenever you leave the
+    /// app, and the next check picks up where this one left off.
+    static func wait(goneMessage: String, progress: @MainActor (VideoGeneration) -> Void,
+                     check: () async throws -> VideoGeneration) async throws -> Data {
+        var misses = 0
+        while true {
+            do {
+                let state = try await check()
+                if case .finished(let url) = state {
+                    return try await download(url, goneMessage: goneMessage)
+                }
+                misses = 0
+                await progress(state)
+            } catch let error where mayPass(error) && misses < missesAllowed {
+                misses += 1
+            }
+            try await Task.sleep(for: pollInterval)
+        }
+    }
+
+    private static func download(_ url: URL, goneMessage: String) async throws -> Data {
+        let request = URLRequest(url: url, timeoutInterval: PipelineConfig.requestTimeout)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
+        case 200..<300: return data
+        case 403, 404, 410: throw PipelineError(message: goneMessage)
+        case let status: throw VideoCheckMissed(message: "Couldn't download the video (\(status)). Try Collect again in a few minutes.")
+        }
+    }
+
+    private static func mayPass(_ error: Error) -> Bool {
+        if error is VideoCheckMissed { return true }
+        switch (error as? URLError)?.code {
+        case .networkConnectionLost, .notConnectedToInternet, .timedOut, .cannotConnectToHost,
+             .cannotFindHost, .dnsLookupFailed, .dataNotAllowed:
+            return true
+        default:
+            return false
+        }
+    }
+}
+
+/// A check on a video that went wrong in a way that may well pass, such as
+/// the service being busy. The video stays on record.
+struct VideoCheckMissed: LocalizedError {
+    let message: String
+
+    var errorDescription: String? { message }
+}
+
 /// ElevenLabs or fal.ai gave up on a video. Unlike a lost connection, there's
 /// nothing left to collect.
 struct VideoFailed: LocalizedError {
@@ -208,14 +263,9 @@ extension ElevenLabsClient {
     /// Checks on a video until it's finished, then downloads it. `progress`
     /// hears where it has got to after each check.
     func waitForVideo(_ id: String, progress: @MainActor (VideoGeneration) -> Void = { _ in }) async throws -> Data {
-        while true {
-            let state = try await checkVideo(id)
-            if case .finished(let url) = state {
-                return try await PipelineHTTP.send(URLRequest(url: url, timeoutInterval: PipelineConfig.requestTimeout),
-                                                   failure: "Couldn't download the video")
-            }
-            await progress(state)
-            try await Task.sleep(for: AvatarVideo.pollInterval)
+        try await AvatarVideo.wait(goneMessage: "ElevenLabs no longer has this video's file. To make it again, choose Start over.",
+                                   progress: progress) {
+            try await checkVideo(id)
         }
     }
 }

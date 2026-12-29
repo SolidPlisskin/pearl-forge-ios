@@ -29,6 +29,7 @@ struct PearlView: View {
     @State private var importingVideo = false
     @State private var playingVideo: PlayingVideo?
     @State private var videoActionError: String?
+    @State private var confirmingStartOver = false
     @State private var choosingVideoShare = false
     @State private var preparingVideo: String?
     @FocusState private var editing: Bool
@@ -229,6 +230,14 @@ struct PearlView: View {
                 didLoadText = true
             }
         }
+        .confirmationDialog("Give up on this video?", isPresented: $confirmingStartOver,
+                            titleVisibility: .visible) {
+            Button("Give up on it", role: .destructive) {
+                Task { await library.forgetPendingVideo(of: pearlID, in: entryID) }
+            }
+        } message: {
+            Text("You may already have paid for it\(pearl.videoCost.map { " (\($0.dollars))" } ?? ""), and Pearl Forge won't be able to collect it after this. A new video is charged again.")
+        }
         .confirmationDialog("Delete pearl \(pearl.number)?", isPresented: $confirmingDelete,
                             titleVisibility: .visible) {
             Button("Delete pearl", role: .destructive) {
@@ -358,7 +367,7 @@ struct PearlView: View {
                         // A video that keeps failing to collect shouldn't
                         // keep the pearl from getting a new one.
                         Button("Start over and make a new video", systemImage: "arrow.counterclockwise") {
-                            Task { await library.forgetPendingVideo(of: pearlID, in: entryID) }
+                            confirmingStartOver = true
                         }
                     }
                 } else if pearl.audioFile != nil {

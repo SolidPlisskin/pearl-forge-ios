@@ -45,27 +45,33 @@ struct HistoryView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                if let problem = library.storageProblem {
-                    Section {
-                        Label(problem, systemImage: "exclamationmark.icloud")
-                            .foregroundStyle(.orange)
-                        Button("Open Settings") { openTab(.settings) }
-                    }
-                }
+            // The tabs are above the list, not in it, so Videos and Topics stay
+            // in reach however far down you've scrolled.
+            VStack(spacing: 0) {
                 Picker("Show", selection: $mode) {
                     ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-
-                switch mode {
-                case .recordings: recordingsContent
-                case .videos: videosContent
-                case .topics: topicsContent
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+                List {
+                    if let problem = library.storageProblem {
+                        Section {
+                            Label(problem, systemImage: "exclamationmark.icloud")
+                                .foregroundStyle(.orange)
+                            Button("Open Settings") { openTab(.settings) }
+                        }
+                    }
+                    switch mode {
+                    case .recordings: recordingsContent
+                    case .videos: videosContent
+                    case .topics: topicsContent
+                    }
                 }
+                // A list of its own for each tab, so each opens at the top.
+                .id(mode)
             }
+            .background(Color(.systemGroupedBackground))
             .overlay {
                 if library.entries.isEmpty {
                     ContentUnavailableView {

@@ -94,9 +94,9 @@ final class DriveSync {
         isSyncing = true
         problem = nil
         // Keeps going for a little while if you leave Pearl Forge mid-sync.
-        let background = UIApplication.shared.beginBackgroundTask(withName: "Sync with Google Drive")
+        let background = BackgroundTime("Sync with Google Drive")
         defer {
-            UIApplication.shared.endBackgroundTask(background)
+            background.end()
             isSyncing = false
             progress = nil
         }

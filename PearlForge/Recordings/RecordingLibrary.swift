@@ -293,10 +293,10 @@ final class RecordingLibrary {
                        polisher: PolisherChoice, voiceID: String) async -> (Pearl, Data)? {
         guard forging[entryID] == nil, let entry = entry(entryID) else { return nil }
         forgeErrors[entryID] = nil
-        let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Forge a pearl")
+        let backgroundTask = BackgroundTime("Forge a pearl")
         defer {
             forging[entryID] = nil
-            UIApplication.shared.endBackgroundTask(backgroundTask)
+            backgroundTask.end()
         }
         do {
             forging[entryID] = .refining
@@ -327,10 +327,10 @@ final class RecordingLibrary {
             return nil
         }
         forgeErrors[entryID] = nil
-        let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Speak a pearl")
+        let backgroundTask = BackgroundTime("Speak a pearl")
         defer {
             forging[entryID] = nil
-            UIApplication.shared.endBackgroundTask(backgroundTask)
+            backgroundTask.end()
         }
         do {
             forging[entryID] = .speaking
@@ -494,6 +494,20 @@ final class RecordingLibrary {
         }
     }
 
+    /// Goes back to waiting for every video still being made, when Pearl Forge
+    /// opens or comes back: long ones take an hour or more. Skips any too old
+    /// for fal.ai to still have; Collect on the pearl still tries those.
+    func collectWaitingVideos() {
+        guard storageProblem == nil else { return }
+        let oldest = Date.now.addingTimeInterval(-Double(FalClient.videoLifetime))
+        for entry in entries {
+            for pearl in entry.meta.pearls where pearl.videoGenerationID != nil {
+                guard let started = pearl.videoStarted, started > oldest else { continue }
+                Task { await collectVideo(of: pearl.id, in: entry.id) }
+            }
+        }
+    }
+
     /// Lets go of a video that was started but can't be collected, so Make
     /// video comes back. Whatever the service made (or didn't) stays there.
     func forgetPendingVideo(of pearlID: UUID, in entryID: String) async {
@@ -507,10 +521,10 @@ final class RecordingLibrary {
 
     private func runVideoWork(_ pearlID: UUID, in entryID: String, _ work: () async throws -> Void) async {
         videoErrors[pearlID] = nil
-        let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Make a video")
+        let backgroundTask = BackgroundTime("Make a video")
         defer {
             videoWork[pearlID] = nil
-            UIApplication.shared.endBackgroundTask(backgroundTask)
+            backgroundTask.end()
         }
         do {
             try await work()
@@ -658,10 +672,10 @@ final class RecordingLibrary {
         subtitling.insert(pearlID)
         subtitleErrors[pearlID] = nil
         let revision = videoRevisions[pearlID]
-        let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Write subtitles")
+        let backgroundTask = BackgroundTime("Write subtitles")
         defer {
             subtitling.remove(pearlID)
-            UIApplication.shared.endBackgroundTask(backgroundTask)
+            backgroundTask.end()
         }
         do {
             let video = try await videoCopy(of: pearlID, in: entryID)
@@ -771,10 +785,10 @@ final class RecordingLibrary {
         findingReferences.insert(entryID)
         referenceErrors[entryID] = nil
         referenceNotices[entryID] = nil
-        let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Find references")
+        let backgroundTask = BackgroundTime("Find references")
         defer {
             findingReferences.remove(entryID)
-            UIApplication.shared.endBackgroundTask(backgroundTask)
+            backgroundTask.end()
         }
         do {
             let result = try await Forge.findReferences(for: entry, claudeModel: claudeModel)

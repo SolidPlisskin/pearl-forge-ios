@@ -87,6 +87,10 @@ struct FalClient {
         return id
     }
 
+    /// The video stays on record even so: only you decide to give up on one
+    /// you may have paid for, with Start over.
+    private static let goneMessage = "fal.ai no longer has this video. It keeps them for about a week. To make it again, choose Start over."
+
     /// Where a video fal.ai is making has got to.
     func checkVideo(_ id: String, endpoint: String) async throws -> VideoGeneration {
         let requestURL = Self.requestURL(id, endpoint: endpoint)
@@ -100,7 +104,9 @@ struct FalClient {
             throw PipelineError(message: Self.badKeyMessage)
         case 404:
             // fal has forgotten it: it keeps finished videos about a week.
-            throw VideoFailed(message: "fal.ai no longer has this video. It keeps them for about a week, so make it again.")
+            throw PipelineError(message: Self.goneMessage)
+        case 429, 500...:
+            throw VideoCheckMissed(message: "fal.ai is having trouble (\(statusCode)). Your video is still on record, so try Collect again in a few minutes.")
         default:
             throw PipelineError(message: "Couldn't check on the video (\(statusCode)): \(PipelineHTTP.readableMessage(from: statusData))")
         }
@@ -140,11 +146,11 @@ struct FalClient {
             case 400, 422:
                 throw VideoFailed(message: "fal.ai couldn't make the video: \(PipelineHTTP.readableMessage(from: resultData)) Failed videos aren't charged.")
             case 404, 410:
-                throw VideoFailed(message: "fal.ai no longer has this video. It keeps them for about a week, so make it again.")
+                throw PipelineError(message: Self.goneMessage)
             case 401:
                 throw PipelineError(message: Self.badKeyMessage)
             default:
-                throw PipelineError(message: "Couldn't fetch the finished video (\(resultCode)). Try Collect again in a few minutes.")
+                throw VideoCheckMissed(message: "Couldn't fetch the finished video (\(resultCode)). Try Collect again in a few minutes.")
             }
         }
         struct Result: Decodable {
@@ -154,7 +160,7 @@ struct FalClient {
         guard let link = try JSONDecoder().decode(Result.self, from: resultData).video?.url,
               let url = URL(string: link)
         else {
-            throw VideoFailed(message: "fal.ai finished but didn't send back a video.")
+            throw PipelineError(message: "fal.ai says the video is finished but didn't say where it is. Try Collect again in a few minutes.")
         }
         return .finished(url)
     }
@@ -163,14 +169,8 @@ struct FalClient {
     /// hears where it has got to after each check.
     func waitForVideo(_ id: String, endpoint: String,
                       progress: @MainActor (VideoGeneration) -> Void = { _ in }) async throws -> Data {
-        while true {
-            let state = try await checkVideo(id, endpoint: endpoint)
-            if case .finished(let url) = state {
-                return try await PipelineHTTP.send(URLRequest(url: url, timeoutInterval: PipelineConfig.requestTimeout),
-                                                   failure: "Couldn't download the video")
-            }
-            await progress(state)
-            try await Task.sleep(for: AvatarVideo.pollInterval)
+        try await AvatarVideo.wait(goneMessage: Self.goneMessage, progress: progress) {
+            try await checkVideo(id, endpoint: endpoint)
         }
     }
 
