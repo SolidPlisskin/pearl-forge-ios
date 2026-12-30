@@ -87,27 +87,72 @@ struct FalClient {
         return id
     }
 
+    /// The video stays on record even so: only you decide to give up on one
+    /// you may have paid for, with Start over.
+    private static let goneMessage = "fal.ai no longer has this video. It keeps them for about a week. To make it again, choose Start over."
+
     /// Where a video fal.ai is making has got to.
     func checkVideo(_ id: String, endpoint: String) async throws -> VideoGeneration {
         let requestURL = Self.requestURL(id, endpoint: endpoint)
         var statusRequest = URLRequest(url: requestURL.appending(path: "status"), timeoutInterval: 60)
         authorize(&statusRequest)
-        let statusData = try await PipelineHTTP.send(statusRequest, failure: "Couldn't check on the video",
-                                                     explanations: [401: Self.badKeyMessage])
+        let (statusData, statusCode) = try await Self.fetch(statusRequest)
+        switch statusCode {
+        case 200..<300:
+            break
+        case 401:
+            throw PipelineError(message: Self.badKeyMessage)
+        case 404:
+            // fal has forgotten it: it keeps finished videos about a week.
+            throw PipelineError(message: Self.goneMessage)
+        case 429, 500...:
+            throw VideoCheckMissed(message: "fal.ai is having trouble (\(statusCode)). Your video is still on record, so try Collect again in a few minutes.")
+        default:
+            throw PipelineError(message: "Couldn't check on the video (\(statusCode)): \(PipelineHTTP.readableMessage(from: statusData))")
+        }
 
         struct Status: Decodable {
             let status: String?
             let error: String?
+            let queuePosition: Int?
+
+            enum CodingKeys: String, CodingKey {
+                case status, error
+                case queuePosition = "queue_position"
+            }
         }
         let status = try JSONDecoder().decode(Status.self, from: statusData)
-        guard status.status == "COMPLETED" else { return .working }
+        switch status.status {
+        case "COMPLETED":
+            break
+        case "IN_QUEUE":
+            return .queued(position: status.queuePosition)
+        default:
+            return .working
+        }
         if let error = status.error, !error.isEmpty {
             throw VideoFailed(message: "fal.ai couldn't make the video: \(error) Failed videos aren't charged.")
         }
 
         var resultRequest = URLRequest(url: requestURL, timeoutInterval: 60)
         authorize(&resultRequest)
-        let resultData = try await PipelineHTTP.send(resultRequest, failure: "Couldn't fetch the finished video")
+        let (resultData, resultCode) = try await Self.fetch(resultRequest)
+        guard resultCode < 400 else {
+            // VideoFailed forgets the video, so it's only for answers that
+            // checking again won't change. Anything else (a server error,
+            // say) may pass, and the finished video is paid for: keep it on
+            // record for Collect. Start over is there if it never comes.
+            switch resultCode {
+            case 400, 422:
+                throw VideoFailed(message: "fal.ai couldn't make the video: \(PipelineHTTP.readableMessage(from: resultData)) Failed videos aren't charged.")
+            case 404, 410:
+                throw PipelineError(message: Self.goneMessage)
+            case 401:
+                throw PipelineError(message: Self.badKeyMessage)
+            default:
+                throw VideoCheckMissed(message: "Couldn't fetch the finished video (\(resultCode)). Try Collect again in a few minutes.")
+            }
+        }
         struct Result: Decodable {
             struct File: Decodable { let url: String }
             let video: File?
@@ -115,19 +160,17 @@ struct FalClient {
         guard let link = try JSONDecoder().decode(Result.self, from: resultData).video?.url,
               let url = URL(string: link)
         else {
-            throw VideoFailed(message: "fal.ai finished but didn't send back a video.")
+            throw PipelineError(message: "fal.ai says the video is finished but didn't say where it is. Try Collect again in a few minutes.")
         }
         return .finished(url)
     }
 
-    /// Checks on a video until it's finished, then downloads it.
-    func waitForVideo(_ id: String, endpoint: String) async throws -> Data {
-        while true {
-            if case .finished(let url) = try await checkVideo(id, endpoint: endpoint) {
-                return try await PipelineHTTP.send(URLRequest(url: url, timeoutInterval: PipelineConfig.requestTimeout),
-                                                   failure: "Couldn't download the video")
-            }
-            try await Task.sleep(for: AvatarVideo.pollInterval)
+    /// Checks on a video until it's finished, then downloads it. `progress`
+    /// hears where it has got to after each check.
+    func waitForVideo(_ id: String, endpoint: String,
+                      progress: @MainActor (VideoGeneration) -> Void = { _ in }) async throws -> Data {
+        try await AvatarVideo.wait(goneMessage: Self.goneMessage, progress: progress) {
+            try await checkVideo(id, endpoint: endpoint)
         }
     }
 
@@ -167,6 +210,13 @@ struct FalClient {
         put.httpBody = data
         _ = try await PipelineHTTP.send(put, failure: "Couldn't upload to fal.ai")
         return slot.fileURL
+    }
+
+    /// Sends a request and returns the body with its HTTP status, for replies
+    /// whose status decides between "try again" and "give up".
+    private static func fetch(_ request: URLRequest) async throws -> (Data, Int) {
+        let (data, response) = try await URLSession.shared.data(for: request)
+        return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
     }
 
     private func authorize(_ request: inout URLRequest) {
